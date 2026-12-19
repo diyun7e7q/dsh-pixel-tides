@@ -1,0 +1,69 @@
+{
+  "name": "dsh-pixel-tides",
+  "version": "1.0.0",
+  "description": "Pixel astronomy theme plugin for DeepSeek Harness: Dawn / Dusk / Midnight themes, 88 IAU constellations daily star & local Chinese calendar fortune engine, Ark Pixel font, and interactive pixel whale.",
+  "author": "diyun7e7q",
+  "license": "MIT",
+  "homepage": "https://github.com/diyun7e7q/dsh-pixel-tides#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/diyun7e7q/dsh-pixel-tides.git"
+  },
+  "bugs": {
+    "url": "https://github.com/diyun7e7q/dsh-pixel-tides/issues"
+  },
+  "keywords": [
+    "deepseek-harness",
+    "dsh-plugin",
+    "pixel-art",
+    "theme",
+    "constellations",
+    "astronomy",
+    "ark-pixel"
+  ],
+  "type": "module",
+  "icon": "whale.svg",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js"
+  },
+  "engines": {
+    "dsh": "0.3.0-rc.3 || 0.3.0-rc.4",
+    "node": ">=18"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-theme",
+        "@deepseek-ai/dsh-client-ui-renderer",
+        "@deepseek-ai/dsh-client-ui-session",
+        "@deepseek-ai/dsh-client-ui-session-status",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-chat",
+        "@deepseek-ai/dsh-client-ui-settings-general"
+      ]
+    }
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "whale.svg",
+    "LICENSE",
+    "ArkPixel-OFL.txt",
+    "THIRD_PARTY_LICENSES.txt",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test.mjs",
+    "link:desktop": "node build.mjs && node ./scripts/install-desktop.mjs",
+    "unlink:desktop": "node ./scripts/install-desktop.mjs --unlink",
+    "check:desktop": "node ./scripts/install-desktop.mjs --check"
+  }
+}
