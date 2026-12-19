@@ -105,5 +105,5 @@ npm run check:desktop
 - Pixel Font: [Ark Pixel Font](https://github.com/TakWolf/ark-pixel-font) (SIL OFL 1.1, see [ArkPixel-OFL.txt](ArkPixel-OFL.txt))
 - Calendar Engine: [lunar-javascript](https://github.com/6tail/lunar-javascript) v1.7.9 (MIT)
 - 88 Constellations Data: [ofrohn/d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD 3-Clause)
-- Whale Reaction & Layout Inspiration: [zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme) (MIT)
+- **Primary Inspiration & Credits**: Homepage layout architecture, 32×24 pixel whale interactive reaction choreography (spout / hop / wag), and README presentation style are inspired by and adapted with gratitude from **[zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme)** (MIT License, Copyright © 2026 zkforge).
 - Full notices in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)

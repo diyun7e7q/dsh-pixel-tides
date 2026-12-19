@@ -180,7 +180,7 @@ npm run check:desktop
 - **像素字体**：[Ark Pixel Font 方舟像素字体](https://github.com/TakWolf/ark-pixel-font)（SIL Open Font License 1.1，见 [ArkPixel-OFL.txt](ArkPixel-OFL.txt)）。
 - **中国历法引擎**：[lunar-javascript](https://github.com/6tail/lunar-javascript) v1.7.9（MIT License）。
 - **88 现代星座数据**：[ofrohn/d3-celestial](https://github.com/ofrohn/d3-celestial)（BSD 3-Clause License）。
-- **像素鲸鱼互动与布局参考**：[zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme)（MIT License）。
+- **核心灵感与致谢**：本项目的首页布局思路、32×24 像素小鲸鱼互动动作（喷水 / 轻跳 / 摆尾）参考以及 README 展示排版风格，均借鉴并致敬自优秀开源项目 **[zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme)**（MIT License，Copyright © 2026 zkforge）。
 - 完整第三方开源声明见 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)。
 
 ---
