@@ -1,7 +1,7 @@
 {
   "name": "dsh-pixel-tides",
-  "version": "1.0.0",
-  "description": "Pixel astronomy theme plugin for DeepSeek Harness: Dawn / Dusk / Midnight themes, 88 IAU constellations daily star & local Chinese calendar fortune engine, Ark Pixel font, and interactive pixel whale.",
+  "version": "2.1.1",
+  "description": "Pixel astronomy theme plugin for DeepSeek Harness: Pure Black OLED & Pure White Minimalist themes, daily rotating 3-tier 88-constellation catalog and tour, Western-themed scoring with transparent breakdown, bilingual inscriptions, accessibility improvements, and interactive pixel whale.",
   "author": "diyun7e7q",
   "license": "MIT",
   "homepage": "https://github.com/diyun7e7q/dsh-pixel-tides#readme",
@@ -19,6 +19,8 @@
     "theme",
     "constellations",
     "astronomy",
+    "astrology",
+    "oled",
     "ark-pixel"
   ],
   "type": "module",
@@ -29,7 +31,7 @@
     "./client": "./client.js"
   },
   "engines": {
-    "dsh": "0.3.0-rc.3 || 0.3.0-rc.4",
+    "dsh": "^0.3.0-rc.3",
     "node": ">=18"
   },
   "dsh": {

@@ -2,108 +2,47 @@
 
 <img src="whale.svg" width="68" alt="Pixel Tides Pixel Whale" />
 
-# Pixel Tides
+# Pixel Tides v2.1
 
-**A retro pixel-astronomy theme for DeepSeek Harness with 3 day-to-night themes, all 88 IAU constellations, local Chinese calendar fortune, and an interactive pixel whale.**
+**Pure Black OLED & Pure White Minimalist themes for DeepSeek Harness with a daily 3-tier constellation starfield, Western-themed scoring model, bilingual inscriptions, and interactive pixel whale.**
 
 [简体中文](README.md) · English
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Version-2.1.0-14171c?style=for-the-badge" alt="Version 2.1.0" />
   <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/DSH-0.3.0--rc.3%20%7C%20rc.4-4D6BFE?style=for-the-badge" alt="DeepSeek Harness" />
+  <img src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness ^0.3.0-rc.3" />
   <img src="https://img.shields.io/badge/IAU%20Constellations-88-18181b?style=for-the-badge" alt="88 Modern Constellations" />
-  <img src="https://img.shields.io/badge/100%25%20Local-0%20Token-c97c42?style=for-the-badge" alt="100% Local Zero Token" />
 </p>
-
-[Installation](#installation) · [Three Themes](#three-day-to-night-themes) · [Daily Star & Calendar](#daily-star--chinese-calendar) · [Settings](#settings) · [Licenses](#licenses--credits)
 
 </div>
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/midnight.png" />
-    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/dawn.png" />
-    <img src="docs/screenshots/midnight.png" width="1100" alt="Pixel Tides Preview" />
-  </picture>
-</p>
-
 > [!TIP]
-> 100% offline and local — zero external AI API calls, zero extra Token cost, and zero network telemetry.
+> 100% offline and local — zero external network requests, zero extra Token cost. Preserves the 26-week session heatmap (each cell is filed under the session's last activity day), pixel Sun/Moon, pixel water shimmer, and 32×24 interactive blue whale.
 
----
+Requires DeepSeek Harness Desktop `^0.3.0-rc.3` (`0.3.x`, including `rc.3`, `rc.4`, `rc.5`, and later `0.3.x` releases; verified on `0.3.0-rc.5`) and Node.js `>= 18`.
 
-## Installation
+## Dual Minimalist Themes
 
-Supports DeepSeek Harness Desktop `0.3.0-rc.3` / `0.3.0-rc.4` with Node.js `>= 18`.
+- **Pure Black OLED (`midnight`, default)**: True `#000000` canvas where star luminance, optical diffraction spike sharpness, and dual halos separate the 3 constellation tiers.
+- **Pure White Minimalist (`dawn`)**: Pure `#ffffff` canvas with zero high-saturation blue UI or sky tokens—leaving the pixel **Blue Whale** as the sole vivid color accent. Ordinary constellations appear in mist silver-gray, zodiac signs in low-saturation cool ink slate with pale silver halos, and the natal sign with an ink-black core and restrained champagne-gold/silver dual halos.
 
-```bash
-git clone https://github.com/diyun7e7q/dsh-pixel-tides.git
-cd dsh-pixel-tides
-npm run link:desktop
-```
+## Western-Themed Daily Scoring & 3-Tier Starfield
 
-Restart **DeepSeek Harness** completely to apply. To uninstall cleanly and restore your desktop profile:
+- **A deterministic aesthetic model, not astronomy or fortune-telling**: Five factors (100 pts): natal Sun sign from birth month/day (25), an approximate seasonal solar longitude and midnight meridian (20), lunar phase and moon sign estimated from the mean synodic month (20), Chaldean weekday ruler (18), and Western Elements plus major aspects (17). Lunar estimates omit periodic corrections and can differ from actual phases by hours; the score only chooses the daily theme constellation. Click the inscription card or “解读五因子” on the welcome page to inspect the factor breakdown.
+- **Daily Refresh & 3-Tier Visual Hierarchy**: Every day refreshes to a distinct constellation (zero consecutive-day repeats across all 365 days; zero repeats within a ~10-day Western Decan, with exact birthday protection for your Natal Sun Sign) at Tier 1, Tier 2 (zodiac), or Tier 3 (natal resonance peak). Today's focal constellation leads the open sky while gently floating companions recede softly into the background. Use the quiet prev/next tour controls to browse all 88 constellations (live-synced with the inscription plaque) and “回到今日” to return; double-clicking empty sky no longer switches constellations. The canvas pauses offscreen or when hidden, and the native model switcher uses a restrained themed pill and popover across both themes.
+- **100 Unique Bilingual Inscriptions & Optional Local Typography**: Only Ark Pixel 12px is bundled. Latin titles and Chinese inscriptions prefer locally installed `Cinzel`, `Noto Serif SC`, or `LXGW WenKai` via CSS variables and fall back to system serif fonts when absent; those three fonts are not distributed with the plugin.
+- **Reading comfort**: The activity range tabs now consistently scope session count, active days, peak hour, top workspace, running count, and heatmap emphasis. The heatmap supports keyboard navigation and persistent selection; reduced-motion and low-power settings remain available, and Settings can restore all defaults with a two-step confirmation.
 
-```bash
-npm run unlink:desktop
-```
-
-You can also download the pre-packed `dsh-pixel-tides-1.0.0.tgz` (726 KB, self-contained) from [Releases](https://github.com/diyun7e7q/dsh-pixel-tides/releases).
-
----
-
-## Three Day-to-Night Themes
-
-All three themes share the exact same layout and daily star engine, shifting purely through design tokens across **Morning → Dusk → Midnight** — free of heavy cards, neon glows, gradients, or cliché AI sparkles.
-
-| Theme | Mood | Palette |
-| --- | --- | --- |
-| **Dawn** | `08:00` Clear Morning | Pure white `#ffffff` · cool morning-mist sidebar `#f4f7fb` · silver-gray dotted orbits · high golden pixel sun |
-| **Dusk** | `18:30` Golden Hour | Warm charcoal `#241f1e` · low-horizon layered orange-gold pixel sunset & water reflection · warm amber orbits |
-| **Midnight** | `00:00` Pure Starfield | True OLED `#000000` · crisp white pixel stars & crescent moon · DeepSeek blue whale as the lone color accent |
-
-<table>
-  <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/dawn.png" alt="Dawn" /><br/><b>Dawn · 08:00</b></td>
-    <td width="50%" align="center"><img src="docs/screenshots/dusk.png" alt="Dusk" /><br/><b>Dusk · 18:30</b></td>
-  </tr>
-  <tr>
-    <td width="50%" align="center"><img src="docs/screenshots/midnight.png" alt="Midnight" /><br/><b>Midnight · 00:00</b></td>
-    <td width="50%" align="center"><img src="docs/screenshots/chat.png" alt="Active Chat" /><br/><b>Active Chat · Parallax Sky</b></td>
-  </tr>
-</table>
-
----
-
-## Daily Star & Chinese Calendar
-
-- **All 88 Modern IAU Constellations**: Real J2000 coordinates and stick figures derived from `ofrohn/d3-celestial` (BSD-3-Clause), stereographically projected per constellation.
-- **Synchronized Welcome & Live Sky**: Your daily constellation renders as an animated pixel SVG star chart under the slimmed activity heatmap and simultaneously appears inside the live rotating astrolabe background. Automatically hidden once you enter an active chat. Double-click empty sky to browse across all 88 constellations.
-- **Optional Local BaZi Calendar Engine**: Powered offline by `lunar-javascript` (MIT), properly handling Gregorian/Lunar dates, leap months, exact `LiChun` & 24 Solar Term transitions, birthplace timezones, and a strict 3-pillar mode when birth hour is unknown (never fabricates a birth hour).
-- **Deterministic & Rare Visual Easter Eggs**: Consistent all day across restarts, refreshes at local midnight, cycles all 88 constellations without repeats, and occasionally spawns fictional pixel sky events (meteor shower, pixel comet, solar/lunar eclipse).
-
-> [!NOTE]
-> All birth information stays strictly in local `localStorage` and can be edited or cleared at any time. Daily readings are strictly for cultural and visual enjoyment — never for health, financial, or major life decisions.
-
----
-
-## Settings & Development
-
-Open **Settings → 像素皮肤** to switch themes, configure optional birth info, dress the 32×24 pixel whale (5 accessories, free-swim patrol, 9 live Agent states), tune sky density/brightness, or enable reduced-motion / eco mode.
+## Development & Tests
 
 ```bash
 npm run build        # Build self-contained client.js
-npm test             # Run all 9 Node unit test suites
-npm run check:desktop
+npm test             # Run full Node unit test suite
+npm run link:desktop # Link into DeepSeek Harness Desktop
 ```
-
----
 
 ## Licenses & Credits
 
 - Code: **[MIT License](LICENSE)** © 2026 [diyun7e7q](https://github.com/diyun7e7q)
-- Pixel Font: [Ark Pixel Font](https://github.com/TakWolf/ark-pixel-font) (SIL OFL 1.1, see [ArkPixel-OFL.txt](ArkPixel-OFL.txt))
-- Calendar Engine: [lunar-javascript](https://github.com/6tail/lunar-javascript) v1.7.9 (MIT)
-- 88 Constellations Data: [ofrohn/d3-celestial](https://github.com/ofrohn/d3-celestial) (BSD 3-Clause)
-- **Primary Inspiration & Credits**: Homepage layout architecture, 32×24 pixel whale interactive reaction choreography (spout / hop / wag), and README presentation style are inspired by and adapted with gratitude from **[zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme)** (MIT License, Copyright © 2026 zkforge).
-- Full notices in [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)
+- Fonts & Data: Ark Pixel Font (SIL OFL 1.1), `ofrohn/d3-celestial` (BSD 3-Clause), Cinzel / Noto Serif SC / LXGW WenKai (SIL OFL 1.1), and layout/whale inspiration from `zkforge/dsh-claude-desktop-theme` (MIT). See [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).

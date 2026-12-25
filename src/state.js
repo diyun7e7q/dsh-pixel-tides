@@ -47,11 +47,11 @@ function summarizeSessions(snapshot,range='all',now=new Date()){
   const k=localDayKey(s.updatedAt)
   allDays.set(k,(allDays.get(k)||0)+1)
   if(k===todayKey)todayCount++
-  if(s.running)runningCount++
-  hours[new Date(s.updatedAt).getHours()]++
  }
  for(const s of inRange){
   rangeDays.add(localDayKey(s.updatedAt))
+  if(s.running)runningCount++
+  hours[new Date(s.updatedAt).getHours()]++
   if(s.cwd){
    const base=s.cwd.replace(/[\\/]+$/,'').split(/[\\/]/).pop()||s.cwd
    workspaces.set(base,(workspaces.get(base)||0)+1)
@@ -74,17 +74,21 @@ function summarizeSessions(snapshot,range='all',now=new Date()){
   const future=d>today
   const count=future?0:(allDays.get(key)||0)
   if(count>peakDay)peakDay=count
-  rawHeat.push({date:key,count,future})
+  // The 26-week grid is always visible, but cells outside the selected range are quieted in the UI.
+  rawHeat.push({date:key,count,future,scoped:!cutoff||d.getTime()>=cutoff})
  }
  const heat=rawHeat.map(cell=>({
   date:cell.date,
   count:cell.count,
+  future:cell.future,
+  scoped:cell.scoped,
   level:cell.future?'future':cell.count===0?0:Math.min(4,Math.max(1,Math.ceil(cell.count/Math.max(1,peakDay)*4)))
  }))
  return {
   sessions:inRange.length,
   activeDays:rangeDays.size,
   peakHour:peakHour===null?'—':`${String(peakHour).padStart(2,'0')}:00`,
+  peakHourCount,
   workspaces:workspaces.size,
   today:todayCount,
   running:runningCount,

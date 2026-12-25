@@ -1,5 +1,5 @@
 // Pixel Tides artwork: 32x24 DeepSeek pixel whale (inspired by zkforge/dsh-claude-desktop-theme, MIT)
-// with restrained pixel accessories, click pops, 9 status props, and minimalist 3-theme previews.
+// with restrained pixel accessories, click pops, 9 status props, and minimalist 2-theme previews.
 function grid(w,h){
  const px=Array.from({length:h},()=>Array(w).fill(''))
  function rect(x,y,a,b,c){for(let j=y;j<y+b;j++)for(let i=x;i<x+a;i++)if(px[j]&&i>=0&&i<w)px[j][i]=c}
@@ -251,22 +251,16 @@ function frameSVG(state,f,cosmetic='none'){
 function miniScene(which){
  const {rect:r,svg}=grid(64,34)
  if(which==='dawn'){
-  // Clear Morning (#ffffff) + crisp cool silver-gray orbits + high bright golden morning pixel sun
-  r(49,5,4,4,'#f4be44');r(50,3,2,1,'#e09024');r(50,10,2,1,'#e09024');r(47,6,1,2,'#e09024');r(54,6,1,2,'#e09024')
-  for(const [x,y] of [[44,12],[48,14],[52,16],[56,14],[12,7],[16,9],[20,6],[14,18],[22,22]])r(x,y,1,1,'#a8b4c4')
-  for(const [x,y,w] of [[8,28,7],[24,29,9],[45,27,10],[47,29,6],[49,31,3]])r(x,y,w,1,'#d4dce8')
- }else if(which==='ink'){
-  // Golden-Hour Dusk (#241f1e) + low horizon warm apricot-orange setting pixel sun + warm evening stars & reflection
-  for(const [x,y,c] of [[10,6,'#f4c48a'],[18,10,'#e89c5a'],[27,5,'#a68368'],[36,8,'#f4c48a'],[46,7,'#a68368'],[55,11,'#e89c5a']])r(x,y,1,1,c)
-  // Low setting pixel sun resting on horizon line (y=24)
-  r(47,19,8,2,'#f6c474');r(46,21,10,2,'#eb964d');r(47,23,8,2,'#cf6c38')
-  for(const [x,y,w,c] of [[8,25,10,'#4f3b32'],[44,26,14,'#eb964d'],[46,28,10,'#c96c38'],[48,30,6,'#7d4329'],[49,32,4,'#4d2c1e']])r(x,y,w,1,c)
+  // Pure White Minimalist (#ffffff): champagne pixel sun, mist silver/slate stars (zero bright blue), pale shimmer
+  r(49,5,4,4,'#dec89a');r(50,3,2,1,'#bfa46f');r(50,10,2,1,'#bfa46f');r(47,6,1,2,'#bfa46f');r(54,6,1,2,'#bfa46f')
+  for(const [x,y,c] of [[10,7,'#a6aeb9'],[16,10,'#56606e'],[21,6,'#a6aeb9'],[30,8,'#14171c'],[29,8,'#c4aa78'],[31,8,'#c4aa78'],[30,7,'#c4aa78'],[30,9,'#c4aa78'],[40,12,'#56606e']])r(x,y,1,1,c)
+  for(const [x,y,w] of [[8,28,7],[24,29,9],[45,27,10],[47,29,6],[49,31,3]])r(x,y,w,1,'#d4d8df')
  }else{
-  // Pure OLED black (#000000) with crisp white pixel stars, orbits & white crescent moon
-  for(const [x,y] of [[50,5],[51,5],[49,6],[50,6],[48,7],[49,7],[48,8],[49,8],[48,9],[49,9],[49,10],[50,10],[50,11],[51,11]])r(x,y,1,1,'#ffffff')
-  for(const [x,y,c] of [[8,6,'#ffffff'],[15,10,'#909090'],[23,6,'#d4d4d4'],[33,9,'#ffffff'],[41,13,'#787878']])r(x,y,1,1,c)
-  r(37,5,1,1,'#ffffff');r(38,4,1,1,'#b0b0b0');r(39,3,1,1,'#555555')
-  for(const [x,y,w,c] of [[46,27,9,'#c8c8c8'],[48,29,6,'#6e6e6e'],[49,31,3,'#383838'],[13,29,7,'#262626']])r(x,y,w,1,c)
+  // Pure OLED Black (#000000): white crescent moon, 3-tier starfield with sharp focal star & water reflection
+  for(const [x,y] of [[50,5],[51,5],[49,6],[50,6],[48,7],[49,7],[48,8],[49,8],[48,9],[49,9],[49,10],[50,10],[50,11],[51,11]])r(x,y,1,1,'#f4f5f7')
+  for(const [x,y,c] of [[8,6,'#9ea6b2'],[15,10,'#d8dee8'],[23,6,'#9ea6b2'],[32,9,'#ffffff'],[31,9,'#dfd0b4'],[33,9,'#dfd0b4'],[32,8,'#dfd0b4'],[32,10,'#dfd0b4'],[41,13,'#a8b0bc']])r(x,y,1,1,c)
+  r(38,4,1,1,'#ffffff');r(39,3,1,1,'#b4bcc8');r(40,2,1,1,'#5c626e')
+  for(const [x,y,w,c] of [[46,27,9,'#d2d6de'],[48,29,6,'#7c828e'],[49,31,3,'#3e424b'],[13,29,7,'#262830']])r(x,y,w,1,c)
  }
  return svg('mini-scene')
 }

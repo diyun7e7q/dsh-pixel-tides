@@ -2,20 +2,21 @@
 
 <img src="whale.svg" width="68" alt="Pixel Tides 像素小鲸鱼" />
 
-# Pixel Tides
+# Pixel Tides v2.1
 
-**为 DeepSeek Harness 换上昼夜像素星空、88 现代星座与每日星象**
+**为 DeepSeek Harness 打造纯黑 OLED / 纯白极简双主题、逐日轮换的三级星座星海与西方风格星象铭文**
 
 简体中文 · [English](README.en.md)
 
 <p align="center">
+  <img src="https://img.shields.io/badge/Version-2.1.0-14171c?style=for-the-badge" alt="Version 2.1.0" />
   <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/DSH-0.3.0--rc.3%20%7C%20rc.4-4D6BFE?style=for-the-badge" alt="DeepSeek Harness" />
+  <img src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness ^0.3.0-rc.3" />
   <img src="https://img.shields.io/badge/IAU%20Constellations-88-18181b?style=for-the-badge" alt="88 Modern Constellations" />
-  <img src="https://img.shields.io/badge/100%25%20Local-0%20Token-c97c42?style=for-the-badge" alt="100% Local Zero Token" />
+  <img src="https://img.shields.io/badge/100%25%20Local-0%20Token-525a66?style=for-the-badge" alt="100% Local Zero Token" />
 </p>
 
-[快速安装](#快速安装) · [三套昼夜主题](#三套昼夜主题) · [每日星象与历法](#每日星象与历法) · [全部配置项](#全部配置项) · [开发与测试](#开发与测试) · [许可与致谢](#许可与致谢) · [问题反馈](https://github.com/diyun7e7q/dsh-pixel-tides/issues)
+[快速安装](#快速安装) · [双极简主题](#双极简主题) · [西方风格选星模型与三级星座星海](#西方风格选星模型与三级星座星海) · [铭文与字体排版](#铭文与字体排版) · [开发与测试](#开发与测试) · [许可与致谢](#许可与致谢)
 
 </div>
 
@@ -23,20 +24,18 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/midnight.png" />
     <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/dawn.png" />
-    <img src="docs/screenshots/midnight.png" width="1100" alt="Pixel Tides 预览：晨曦 Dawn 与星海 Midnight 自动适配 GitHub 明暗模式" />
+    <img src="docs/screenshots/midnight.png" width="1100" alt="Pixel Tides 预览：纯黑 OLED 与纯白极简双主题（v2.0 界面截图）" />
   </picture>
 </p>
 
 > [!TIP]
-> 上方主图会自动跟随你的 GitHub 明暗外观在「**星海 Midnight**」与「**晨曦 Dawn**」之间切换。全部 88 星座渲染、历法排盘与每日运势均在**本地离线完成**，不调用任何外部 AI 接口，不消耗额外 Token。
+> 100% 本地离线计算与渲染，无外部网络请求、无 AI Token 消耗。保留 26 周真实会话热力图（每格按该会话最后活动日归档）、像素日月、水波纹倒影与 32×24 像素小鲸鱼互动底座。
 
 ---
 
 ## 快速安装
 
-适配 DeepSeek Harness Desktop `0.3.0-rc.3` / `0.3.0-rc.4`，需要 Node.js `>= 18`。
-
-### 方式一：源码一键链接（推荐，自动备份原配置）
+适配 DeepSeek Harness Desktop `^0.3.0-rc.3`（`0.3.x`，包含 `rc.3`、`rc.4`、`rc.5` 及后续 `0.3.x` 版本；已在 `0.3.0-rc.5` 验证），需要 Node.js `>= 18`。
 
 ```bash
 git clone https://github.com/diyun7e7q/dsh-pixel-tides.git
@@ -50,153 +49,82 @@ npm run link:desktop
 npm run unlink:desktop
 ```
 
-### 方式二：通过 Release 安装包
-
-前往 [Releases](https://github.com/diyun7e7q/dsh-pixel-tides/releases) 下载 `dsh-pixel-tides-1.0.0.tgz`（仅 726 KB，已自包含全部字体、88 星座数据与历法库），在 DeepSeek Harness 插件页选择本地包安装，或解压后执行 `npm run link:desktop`。
-
 ---
 
-## 三套昼夜主题
+## 双极简主题
 
-三套皮肤共用完全一致的精简结构与运势引擎，仅通过设计变量呈现从**清晨 → 黄昏 → 深夜**的色彩节律。拒绝大面积渐变、霓虹光晕与传统 AI 四角星装饰，保留足够留白与克制的像素复古质感。
+v2.0 收敛为两套克制的纯色极简主题，彻底移除旧版黄昏主题、大圆框星盘外圈与繁杂装饰：
 
-| 主题 | 时段意象 | 视觉要点 |
+| 主题 | 定位 | 视觉层级要点 |
 | --- | --- | --- |
-| **晨曦 Dawn** | `08:00` 清透晨光 | 纯白主画布 `#ffffff` · 晨雾冷灰蓝侧栏 `#f4f7fb` · 灰银点阵星轨 · 高位像素朝阳 · 蓝鲸 |
-| **暮色 Dusk** | `18:30` 落日余晖 | 暖炭暮色底 `#241f1e` · 低地平线分层橙金像素落日与水面余晖 · 柔琥珀星点与星轨 |
-| **星海 Midnight** | `00:00` 纯黑星海 | 纯正 OLED 纯黑 `#000000` · 纯白像素星空与星轨 · 白色像素月牙 · 蓝鲸为主彩色点缀 |
-
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/dawn.png" alt="晨曦 Dawn" /><br/>
-      <b>晨曦 Dawn · 08:00 清透晨光白</b>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/dusk.png" alt="暮色 Dusk" /><br/>
-      <b>暮色 Dusk · 18:30 低地平线像素落日</b>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/midnight.png" alt="星海 Midnight" /><br/>
-      <b>星海 Midnight · 00:00 纯黑 OLED 星海</b>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/screenshots/chat.png" alt="对话工作态" /><br/>
-      <b>工作对话态 · 占卜区自动隐藏，星空轻视差伴随</b>
-    </td>
-  </tr>
-</table>
+| **纯黑 OLED**（默认主主题） | `#000000` 纯粹暗夜星海 | 通过星体亮度、十字星芒锋利度与双层光晕强度拉开三级星座层次；像素月牙与水面倒影、黑白灰热力图、蓝鲸作为主视觉点缀 |
+| **纯白极简** | `#ffffff` 纯净纸白空间 | 全界面严禁高饱和亮蓝，**仅保留像素蓝鲸为画面唯一高饱和彩色点缀**；普通星座雾银灰、黄道星座低饱和冷墨石板灰+浅银晕、本命星座墨黑星核+克制香槟金/银双层光晕 |
 
 ---
 
-## 每日星象与历法
+## 西方风格选星模型与三级星座星海
 
-新建会话时，欢迎页在精简版**活动概览与 26 周真实热力图**下方呈现今日专属星象；进入正式对话后自动隐藏，不干扰输入框、会话列表及其他插件。
+### 1. 五因子每日选星评分（`src/astrology.js`）
 
-- **全部 88 个现代 IAU 星座**：星点坐标与连线结构源自 `ofrohn/d3-celestial`（BSD-3-Clause）真实 J2000 数据，经单位球面立体投影归一化，自带规范中英文名与赤经赤纬。
-- **前后双图同步**：今日专属星座同时显示在欢迎页左侧的独立像素星图与右侧背景旋转天球仪中；点击像素星图可重播星点渐亮与连线描绘动画并呼应点亮背景星空；**双击空白星空可巡游 88 星座**。
-- **同日稳定，跨日更新**：基于确定性算法，同一用户在同一天无论重启或新建多少次会话结果完全一致；任意连续 88 天自动遍历全部 88 座星座，跨本地零点自动切换。
-- **本地生辰与八字排盘（可选）**：内置 MIT 开源 `lunar-javascript`，严格按**立春与二十四节气精确交界**定年柱、月柱，支持公历 / 农历、农历闰月自动校验、出生地时区换算。
-  - **未知时辰不虚构**：出生时辰选择「未知」时，严格进入**仅排三柱**的简化模式。
-  - **未填生日自动降级**：未填写生日或关闭个性化时，自动使用普通每日随机星象模式。
-- **偶发虚构像素彩蛋**：约 9% 概率触发流星雨、像素彗星、像素日食或像素月食等轻量视觉彩蛋（界面明确标注为虚构彩蛋，非真实天象预报）。
+这套模型用带西方占星意象的确定性规则为每日主星评分，同一日期与设置下可复现，不抽随机数。它是主题审美玩法，**不是天文测量、占星咨询或运势预测**：
 
-<p align="center">
-  <img src="docs/screenshots/settings.png" width="960" alt="设置页：三套主题预览与每日星象本地生辰排盘" />
-</p>
+1. **用户太阳本命星座（25 分）**：在设置中填写出生月日即可计算回归黄道本命太阳宫与本命黄经；未设置时自动归一其余四项权重。
+2. **当季黄道与子夜中天（20 分）**：用低精度太阳黄经公式估算当季黄道宫与子夜中天扇区，精度足以驱动视觉主题，不等同于历书星历。
+3. **当日月相与月宫（20 分）**：以 `29.53058867` 天平均朔望月与太阳黄经近似估算 `New / Waxing / Full / Waning` 及月宫。它是当日固定快照，未做月球轨道周期项修正，朔望时刻与实际天象可能相差数小时，不能用于航海、观测或择时。
+4. **当日星期守护星（18 分）**：古典七曜守护星（Sun / Moon / Mars / Mercury / Jupiter / Venus / Saturn）本垣与元素亲和。
+5. **四元素与托勒密主相位（17 分）**：火 / 土 / 风 / 水能量场点乘，叠加合相 `0°`、六分相 `60°`、四分相 `90°`、三分相 `120°`、对分相 `180°` 容许度加权。
 
-> [!NOTE]
-> **隐私与免责声明**：所有生辰信息仅保存在本机浏览器存储（`localStorage`），支持随时修改或一键「清除生辰」，绝不上传网络；本插件仅读取会话列表与运行状态元数据，不触碰聊天内容、代码或工具参数。每日运势仅作传统文化与像素主题娱乐，不用于健康、财富或重大人生决定。
+- 在首页点击铭文卡片或「解读五因子」，可展开当日主星的五项原始分、归一化上限与判定依据；未设置出生月日时，「本命太阳」明确标为未计入。
+
+### 2. 逐日刷新与三级视觉层级（`src/space.js`）
+
+每天根据出生月日与五因子评分**刷新不同的每日主星座**（西方十度旬度周期约 10 天内零重复、全年零连续重复，且生日当天固定守护本命太阳星座），并动态刷新少量周边伴星；全部 88 座星座都在星表与巡游序列中，但单帧只突出呈现今日主星与柔和远景伴星，并非 88 座同时出现在屏幕上。主星持续点亮在画布星场中呼吸流动，思考态会有一缕星光沿主星连线缓流，并具备三级视觉差异：
+
+- **Tier 1 普通星座（其余 76 座）**：精致微星等、雾银灰/霜白渐隐连线与稀疏星尘，安静耐看。
+- **Tier 2 黄道 12 星座**：清晰星等、中长十字星芒、冷墨石板灰/浅银光晕与渐隐连线。
+- **Tier 3 本命星座**：在每月本命共振峰值日推算命中时，以最高层级登临主焦位——锐利十字星芒、香槟金/银双层光晕、流动星尘与专属本命铭文。
+
+### 3. 巡游、键盘与阅读体验
+
+- 首页铭文下方提供克制的「巡游星海」上一座 / 下一座按钮（静止时自动弱化，双击空白不再误切）；巡游时左侧铭文会同步预览对应星座，并可一键「回到今日」。键盘 `Tab` 可聚焦按钮、铭文和热力图，`Enter` / `空格` 展开解读，方向键在热力图中逐日移动，`Home` / `End` 跳到首尾。
+- 伴星在远景中保持轻微自然的慢速漂浮与微倾，不抢主星焦点；底部原生模型切换器已适配与双主题统一的极简胶囊与浮层外观。
+- 活动概览的「全部 / 30天 / 7天」现在统一约束会话数、活跃天、高峰时段、常用工作区、运行中数量与热力图高亮；「今日」始终表示今天。热力图每格仍按会话最后活动日归档，这是 v1 以来的既有口径。
+- 星场离屏或窗口隐藏时暂停重绘；窗口失焦会释放按键状态；「低性能模式」与「减少动画」保持可用。
 
 ---
 
-## 像素小鲸鱼与全部配置项
+## 铭文与字体排版
 
-点击输入框右上方的 32×24 像素小鲸鱼可随机触发**喷水 / 轻跳 / 摆尾**并冒出像素泡泡与小爱心；空闲时沿输入框上沿自由游动，工作时实时映射 **9 种 Agent 状态**（待机 / 思考 / 阅读 / 搜索 / 编程 / 等待授权 / 完成 / 休眠 / 异常）。
-
-打开左下角账号菜单 → **设置 → 像素皮肤**，所有改动即时生效：
-
-| 分组 | 配置项 |
-| --- | --- |
-| **主题皮肤** | 晨曦 Dawn / 暮色 Dusk / 星海 Midnight |
-| **每日星象** | 首页每日星象开关、简短寄语开关、生辰个性化开关、公历/农历、闰月、出生时辰（含未知三柱模式）、出生地时区、出生地备注、本地三柱/四柱与五行预览、一键清除生辰 |
-| **像素鲸鱼** | 5 种像素装扮（原生 / 小皇冠 / 像素墨镜 / 宇航头盔 / 暖围巾）、动态鲸鱼、输入框自由游动、工作状态微标、鲸鱼尺寸（32 / 48 / 64 px） |
-| **动态星图与水波** | 星空装饰、天文星图坐标、像素星座连线、像素水波倒影、天体星月、晨曦显示星图、对话页星空与亮度滑杆（20%–100%）、星空密度、流星间隔（12 / 24 / 48 / 90 秒） |
-| **界面与性能** | 方舟像素字体开关、全局字号（14–18 px）、首页活动概览、动画速度（0.5×–2×）、减少动画、低性能模式（关闭后停止渲染循环） |
+- **100 组独立双语短铭文**：76 座普通星座 + 12 座黄道星座 + 12 组本命级专属铭文，语气随三级递进，自然放置于 26 周热力图下方留白区域，绝不遮挡日月、水波纹、蓝鲸与热力图。
+- **极简单色星座符号**：自绘超细线条 SVG 符号，避免系统彩色 Emoji 破坏画面统一感。
+- **字体随包与可选回退**：
+  - 随插件分发并内嵌的只有 **方舟像素字体 Ark Pixel 12px**（SIL OFL 1.1），用于像素界面与内置字体按钮。
+  - 拉丁星名默认引用本机 `Cinzel`，中文铭文默认引用本机 `Noto Serif SC`，可切换为本机 `LXGW WenKai`。这三款字体**没有随包分发**；未安装时会分别回退到 Georgia / 系统宋体或楷体等衬线字体，所以不同机器上的铭文观感可能不同。若要对所有用户一致呈现，需要另行安装这些字体，或后续把它们打包进插件（会显著增大体积并需附带对应 OFL 文本）。
 
 ---
 
 ## 开发与测试
 
-零外部打包框架，原生 Node.js 脚本直接构建单文件自包含产物：
+零外部打包框架，原生 Node.js 构建单文件自包含产物：
 
 ```bash
 # 构建单文件浏览器插件产物 client.js
 npm run build
 
-# 运行全部 9 项单元测试（88 星座渲染、立春/跨时区/闰月/未知时辰八字、同日确定性、彩蛋与自包含校验）
+# 运行完整单元测试（选星五因子、100 组铭文、双主题对比度校验、三级画布与巡游步进、统计范围口径、自包含检查）
 npm test
 
 # 检查本机桌面端软链状态
 npm run check:desktop
 ```
 
-<details>
-<summary>查看项目目录结构</summary>
-
-```text
-├── src/
-│   ├── art.js              # 32×24 像素鲸鱼、装扮、WAAPI 互动、主题微缩图
-│   ├── constellations88.js # 88 现代 IAU 星座真实投影数据与独立像素 SVG 渲染
-│   ├── fortune.js          # 本地八字/五行/节气计算与确定性每日星象运势引擎
-│   ├── space.js            # 同步 88 星座天球仪背景画布、像素日月与水波倒影
-│   ├── state.js            # 会话状态映射与 26 周真实会话热力图聚合
-│   ├── client.js           # DSH 插件入口、欢迎页、设置页与主题注册
-│   ├── theme.css           # 三套主题设计变量与精简布局样式
-│   ├── ArkPixel12.woff2    # 方舟像素 12px 比例简体字体（SIL OFL 1.1）
-│   └── vendor/lunar.js     # lunar-javascript v1.7.9（MIT）
-├── scripts/
-│   └── install-desktop.mjs # 桌面端安全软链与回滚卸载脚本
-├── docs/screenshots/       # 实机主题与设置页截图
-├── build.mjs               # 零依赖构建脚本
-├── test.mjs                # Node 原生单元测试套件
-├── index.js / client.js    # 插件入口与编译产物
-├── cordis.patch.yml        # DSH Cordis 注册补丁
-├── CHANGELOG.md
-├── LICENSE                 # MIT License
-├── ArkPixel-OFL.txt        # SIL OFL 1.1 字体许可
-└── THIRD_PARTY_LICENSES.txt
-```
-
-</details>
-
 ---
 
 ## 许可与致谢
 
-- 本插件代码基于 **[MIT License](LICENSE)** 开源。
-- **像素字体**：[Ark Pixel Font 方舟像素字体](https://github.com/TakWolf/ark-pixel-font)（SIL Open Font License 1.1，见 [ArkPixel-OFL.txt](ArkPixel-OFL.txt)）。
-- **中国历法引擎**：[lunar-javascript](https://github.com/6tail/lunar-javascript) v1.7.9（MIT License）。
-- **88 现代星座数据**：[ofrohn/d3-celestial](https://github.com/ofrohn/d3-celestial)（BSD 3-Clause License）。
-- **核心灵感与致谢**：本项目的首页布局思路、32×24 像素小鲸鱼互动动作（喷水 / 轻跳 / 摆尾）参考以及 README 展示排版风格，均借鉴并致敬自优秀开源项目 **[zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme)**（MIT License，Copyright © 2026 zkforge）。
-- 完整第三方开源声明见 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)。
-
----
-
-<div align="center">
-
-<a href="https://www.star-history.com/#diyun7e7q/dsh-pixel-tides&Date">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=diyun7e7q/dsh-pixel-tides&type=Date&theme=dark" />
-    <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=diyun7e7q/dsh-pixel-tides&type=Date" />
-    <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=diyun7e7q/dsh-pixel-tides&type=Date" width="680" />
-  </picture>
-</a>
-
-<br/>
-
-[MIT](./LICENSE) © 2026 [diyun7e7q](https://github.com/diyun7e7q)
-
-</div>
+- 代码许可：**[MIT License](LICENSE)** © 2026 [diyun7e7q](https://github.com/diyun7e7q)
+- 像素字体：[Ark Pixel Font 方舟像素字体](https://github.com/TakWolf/ark-pixel-font)（SIL OFL 1.1）
+- 88 星座数据：[ofrohn/d3-celestial](https://github.com/ofrohn/d3-celestial)（BSD 3-Clause）
+- 仅在 CSS 中按名称引用的可选本机字体：Cinzel / Noto Serif SC / LXGW WenKai（SIL OFL 1.1，未随包分发）
+- 布局与像素鲸鱼互动灵感致谢：[zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme)（MIT）
+- 完整声明见 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)。
