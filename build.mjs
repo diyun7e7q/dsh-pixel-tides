@@ -9,7 +9,7 @@ const css=read('src/theme.css')
  .replace('%%wait%%',encodeURIComponent(waiting))
  .replace('%%font%%',font)
  .replaceAll('%%logo%%',encodeURIComponent(read('whale.svg')).replaceAll("'",'%27'))
-const modules=['art','constellations88','inscriptions','astrology','space','state','client']
+const modules=['art','constellations88','inscriptions','astrology','space','state','models','client']
 const code=`window.__ModuleLoader__.load({id:"dsh-pixel-tides",factory:require=>{
 "use strict";
 const React=require("react");

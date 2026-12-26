@@ -243,12 +243,87 @@ function apply(ctx){
  sync()
 
  const onMedia=()=>{sync();subs.forEach(fn=>fn())}
- const onCompStart=e=>{if(e.target?.setAttribute)e.target.setAttribute('data-tide-ime','1')}
- const onCompEnd=e=>{if(e.target?.removeAttribute)e.target.removeAttribute('data-tide-ime')}
- const onVis=()=>{document.body.toggleAttribute('data-tides-still',document.hidden||prefs.reduce||prefs.eco||media.matches)}
+ const caretEl=document.createElement('span')
+ caretEl.className='tide-caret'
+ caretEl.setAttribute('aria-hidden','true')
+ let caretHost=null,caretTarget=null,caretRaf=0,typingTimer=0
+ const hideCaret=()=>{
+  caretEl.removeAttribute('data-show')
+  caretEl.removeAttribute('data-typing')
+  if(caretTarget){caretTarget.removeAttribute('data-tide-caret');caretTarget=null}
+ }
+ const positionCaret=()=>{
+  caretRaf=0
+  try{
+   const el=document.activeElement
+   if(!el?.matches?.('[data-composer-card] [contenteditable=true]')||el.hasAttribute('data-tide-ime')||document.hidden){
+    hideCaret();return
+   }
+   const host=el.closest('[data-composer-card] > [class*="_scroll"]')
+   const sel=document.getSelection?.()
+   if(!host||!sel||!sel.rangeCount||!sel.isCollapsed||!el.contains(sel.anchorNode)){
+    hideCaret();return
+   }
+   const range=sel.getRangeAt(0)
+   const rects=range.getClientRects?.()
+   let r=rects&&rects.length?rects[rects.length-1]:range.getBoundingClientRect?.()
+   if(!r||r.height<1){
+    if(sel.anchorNode?.nodeType===1&&sel.anchorNode!==el){
+     const br=sel.anchorNode.getBoundingClientRect?.()
+     if(br&&br.height>=1)r={left:br.left,top:br.top,bottom:br.bottom,height:br.height}
+    }
+    if((!r||r.height<1)&&!(el.textContent||'').replace(/[\u200b\s]/g,'').length){
+     const er=el.getBoundingClientRect()
+     const cs=getComputedStyle(el)
+     const lh=parseFloat(cs.lineHeight)||24
+     const pl=parseFloat(cs.paddingLeft)||0
+     const pt=parseFloat(cs.paddingTop)||0
+     r={left:er.left+pl,top:er.top+pt,bottom:er.top+pt+lh,height:lh}
+    }
+   }
+   if(!r||r.height<1){hideCaret();return}
+   const hr=host.getBoundingClientRect()
+   if(r.bottom<hr.top||r.top>hr.bottom){hideCaret();return}
+   if(caretHost!==host){
+    if(caretHost)caretHost.removeEventListener('scroll',scheduleCaret)
+    host.appendChild(caretEl)
+    host.addEventListener('scroll',scheduleCaret,{passive:true})
+    caretHost=host
+   }
+   if(caretTarget&&caretTarget!==el)caretTarget.removeAttribute('data-tide-caret')
+   caretTarget=el
+   const hPx=Math.min(20,Math.max(15,Math.round(r.height*.82)))
+   const cx=Math.round(r.left-hr.left-host.clientLeft+host.scrollLeft)
+   const cy=Math.round(r.top-hr.top-host.clientTop+host.scrollTop+(r.height-hPx)/2)
+   caretEl.style.setProperty('--cx',cx+'px')
+   caretEl.style.setProperty('--cy',cy+'px')
+   caretEl.style.height=hPx+'px'
+   caretEl.setAttribute('data-show','')
+   el.setAttribute('data-tide-caret','1')
+  }catch{hideCaret()}
+ }
+ const scheduleCaret=()=>{if(!caretRaf)caretRaf=requestAnimationFrame(positionCaret)}
+ const markTyping=()=>{
+  if(caretEl.hasAttribute('data-show')){
+   caretEl.setAttribute('data-typing','')
+   clearTimeout(typingTimer)
+   typingTimer=setTimeout(()=>caretEl.removeAttribute('data-typing'),460)
+  }
+  scheduleCaret()
+ }
+ const onCompStart=e=>{if(e.target?.setAttribute)e.target.setAttribute('data-tide-ime','1');hideCaret()}
+ const onCompEnd=e=>{if(e.target?.removeAttribute)e.target.removeAttribute('data-tide-ime');scheduleCaret()}
+ const onVis=()=>{document.body.toggleAttribute('data-tides-still',document.hidden||prefs.reduce||prefs.eco||media.matches);if(document.hidden)hideCaret();else scheduleCaret()}
  media.addEventListener('change',onMedia)
  document.addEventListener('compositionstart',onCompStart,true)
  document.addEventListener('compositionend',onCompEnd,true)
+ document.addEventListener('selectionchange',scheduleCaret)
+ document.addEventListener('focusin',scheduleCaret,true)
+ document.addEventListener('focusout',hideCaret,true)
+ document.addEventListener('input',markTyping,true)
+ document.addEventListener('keydown',markTyping,true)
+ window.addEventListener('blur',hideCaret)
+ window.addEventListener('resize',scheduleCaret)
  document.addEventListener('visibilitychange',onVis)
  const unmountHeroLayout=mountHeroChipLayout()
  ctx.effect?.(()=>()=>{
@@ -256,9 +331,21 @@ function apply(ctx){
   offTheme?.()
   disposers.forEach(d=>d?.())
   style.remove()
+  cancelAnimationFrame(caretRaf)
+  clearTimeout(typingTimer)
+  hideCaret()
+  if(caretHost)caretHost.removeEventListener('scroll',scheduleCaret)
+  caretEl.remove()
   media.removeEventListener('change',onMedia)
   document.removeEventListener('compositionstart',onCompStart,true)
   document.removeEventListener('compositionend',onCompEnd,true)
+  document.removeEventListener('selectionchange',scheduleCaret)
+  document.removeEventListener('focusin',scheduleCaret,true)
+  document.removeEventListener('focusout',hideCaret,true)
+  document.removeEventListener('input',markTyping,true)
+  document.removeEventListener('keydown',markTyping,true)
+  window.removeEventListener('blur',hideCaret)
+  window.removeEventListener('resize',scheduleCaret)
   document.removeEventListener('visibilitychange',onVis)
   document.body.removeAttribute('data-tides')
   document.body.removeAttribute('data-tides-cn-font')
@@ -267,6 +354,7 @@ function apply(ctx){
  })
 
  const usePrefs=()=>React.useSyncExternalStore(fn=>(subs.add(fn),()=>subs.delete(fn)),()=>prefs)
+ mountModelSlider(ctx)
 
  // Automatically refreshes across local midnight without restarting DSH
  function useDailyKey(){

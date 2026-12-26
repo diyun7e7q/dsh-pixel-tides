@@ -310,6 +310,52 @@ test('3-tier sky scene renders daily focal constellation (Tier 1/2/3) cleanly in
  }
 })
 
+test('work light follows active moods, chat brightness and sky controls in both themes',()=>{
+ for(const theme of ['midnight','dawn']){
+  const sceneFor=(opts={})=>space.createSkyScene(1000,720,theme,{bodies:true,...opts})
+  const light=(scene,mood,still=false)=>{
+   let glow=0
+   const ctx={
+    globalAlpha:1,fillRect(){},beginPath(){},arc(){},fill(){},
+    createRadialGradient(){glow=this.globalAlpha;return {addColorStop(){}}}
+   }
+   scene.draw(ctx,10,.05,[],[],0,still,mood)
+   assert.equal(ctx.globalAlpha,1)
+   return glow
+  }
+  const scene=sceneFor()
+  for(const mood of ['idle','waiting','error','done','sleep'])assert.equal(light(scene,mood),0)
+  const first=light(scene,'thinking')
+  assert.ok(first>0)
+  for(const mood of ['reading','searching','coding'])assert.equal(light(sceneFor(),mood),first)
+  const peak=light(scene,'coding')
+  const fading=light(scene,'idle')
+  assert.ok(fading>0&&fading<peak)
+  for(let i=0;i<50;i++)light(scene,'idle')
+  assert.equal(light(scene,'idle'),0)
+  assert.ok(light(sceneFor({chatLevel:20}),'thinking')<first)
+  assert.equal(light(sceneFor({bodies:false}),'thinking'),0)
+  assert.equal(light(scene,'thinking',true),0)
+ }
+})
+
+test('starting work after a long idle period keeps the starfield in place',()=>{
+ const scene=space.createSkyScene(1100,800,'midnight')
+ const frame=(time,mood)=>{
+  const stars=[]
+  scene.draw({fillRect(x,y){stars.push([x,y])}},time,.016,[],[],0,false,mood)
+  return stars
+ }
+ const before=frame(3600,'idle')
+ const after=frame(3600.016,'coding')
+ assert.ok(before.length>0)
+ assert.equal(after.length,before.length)
+ for(let i=0;i<before.length;i++){
+  const dx=Math.abs(after[i][0]-before[i][0])
+  assert.ok(Math.min(dx,1100-dx)<=1,'no horizontal jump when the speed changes')
+ }
+})
+
 test('constellation companions float and tilt gently while the focal star keeps its original anchor',()=>{
  const times=Array.from({length:481},(_,i)=>i*.75)
  for(const tier of [1,2]){
@@ -342,7 +388,161 @@ test('constellation companions float and tilt gently while the focal star keeps 
  assert.match(spaceSrc,/const \[sx,sy\]=place\(pt\.x,pt\.y\)/,'stars are projected through the companion pose')
 })
 
-test('tour controls stay quiet at rest and model switching uses the themed Codex-style surface',()=>{
+test('model slider exposes only the reasoning strengths actually supported by the host model',()=>{
+ const {modelChoices,effortChoices,sameModel,sliderPosition}=new Function(file('src/models.js')+';return {modelChoices,effortChoices,sameModel,sliderPosition}')()
+ const efforts=[{id:'off',name:'Off'},{id:'high',name:'High'},{id:'max',name:'最大'}]
+ const groups=[
+  {id:'local',name:'Local',models:[{id:'a/b',name:'Demo',reasoning:{efforts}}]},
+  {id:'deepseek-official',models:[{id:'b',name:'Other'}]},
+  {id:'deepseek-account',models:[{id:'a/b',name:'Demo',reasoning:{defaultEffort:'high',efforts}}]}
+ ]
+ const items=modelChoices(groups)
+ assert.equal(groups[0].id,'local')
+ assert.equal(items[0].name,'Demo')
+ assert.equal(items[1].name,'Other')
+ assert.deepEqual(items[0].selection,{provider:'deepseek-account',model:'a/b',reasoningEffort:'high'})
+ assert.deepEqual(items[2].selection,{provider:'local',model:'a/b'})
+ assert.ok(!sameModel(items[0].selection,items[2].selection))
+ assert.ok(sameModel(items[0].selection,{...items[0].selection,reasoningEffort:'max'}))
+ // Only real host-supported efforts are offered (no synthetic unsupported levels)
+ assert.deepEqual(effortChoices(items[0],'high').map(c=>c.name),['高','最大'])
+ assert.deepEqual(effortChoices(items[0],'off').map(c=>c.name),['关闭','高','最大'])
+ assert.deepEqual(effortChoices(items[1]),[])
+ assert.deepEqual(effortChoices(items[2]).map(c=>c.name),['默认','关闭','高','最大'])
+ for(const width of [184,232,310,346]){
+  assert.equal(sliderPosition(-10,width),0)
+  assert.equal(sliderPosition(11,width),0)
+  assert.equal(sliderPosition(width/2,width),.5)
+  assert.equal(sliderPosition(width-11,width),1)
+  assert.equal(sliderPosition(width+10,width),1)
+ }
+})
+
+test('slider switches models inline without exiting and adjusts only supported strengths',async()=>{
+ const hooks=[]
+ let idx=0
+ const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(c=>c!==null&&c!==undefined&&c!==false)})
+ const React={
+  createElement:h,
+  useState(init){const i=idx++;if(!(i in hooks))hooks[i]=typeof init==='function'?init():init;return [hooks[i],v=>{hooks[i]=typeof v==='function'?v(hooks[i]):v}]},
+  useRef(init){const i=idx++;if(!(i in hooks))hooks[i]={current:init};return hooks[i]},
+  useMemo(fn,deps){const i=idx++;if(!hooks[i]||deps.some((d,k)=>!Object.is(d,hooks[i].d[k])))hooks[i]={v:fn(),d:deps};return hooks[i].v},
+  useCallback(fn,deps){return React.useMemo(()=>fn,deps)},
+  useLayoutEffect(){idx++},
+  useSyncExternalStore(_,getSnap){idx++;return getSnap()}
+ }
+ const mount=new Function('React','h',file('src/models.js')+';return mountModelSlider')(React,h)
+ let Registered
+ const scope={
+  inject(_,fn){fn(scope)},
+  sessions:{subagentAddress:()=>undefined},
+  modelDirectories:{directoryFor:()=>null},
+  slots:{inject(_,fn){fn()},register(_,comp){Registered=comp}}
+ }
+ mount(scope)
+ const efforts=[
+  {id:'low',name:'Low'},
+  {id:'high',name:'High'},
+  {id:'xhigh',name:'XHigh'}
+ ]
+ let snap={
+  status:'ready',
+  current:{provider:'deepseek-account',model:'m1',reasoningEffort:'high'},
+  groups:[
+   {id:'deepseek-account',models:[{id:'m1',name:'DeepSeek-R1',reasoning:{defaultEffort:'high',efforts}}]},
+   {id:'deepseek-official',name:'Official',models:[{id:'m2',name:'DeepSeek-V3.2'}]}
+  ]
+ }
+ const selected=[],failures=[]
+ let nextResult={ok:true}
+ const directory={
+  store:{subscribe:()=>()=>{},getSnapshot:()=>snap},
+  async select(sel){
+   selected.push(sel)
+   if(nextResult.ok)snap={...snap,current:sel}
+   return nextResult
+  }
+ }
+ const renderTree=()=>{
+  idx=0
+  const root=Registered({sessionId:'s1',modelDirectory:directory,locked:false,reportFailure:m=>failures.push(m)})
+  return root.type(root.props)
+ }
+ const find=(node,cls)=>!node||typeof node!=='object'?null:(node.props?.className===cls?node:(node.children||[]).map(c=>find(c,cls)).find(Boolean)||null)
+ const findAll=(node,cls,out=[])=>{if(!node||typeof node!=='object')return out;if(node.props?.className===cls)out.push(node);(node.children||[]).forEach(c=>findAll(c,cls,out));return out}
+ const textOf=node=>typeof node==='string'||typeof node==='number'?String(node):Array.isArray(node?.children)?node.children.map(textOf).join(''):''
+
+ // Shows ONLY model name + exact 3 supported stops (no synthetic unsupported medium slot)
+ let tree=renderTree()
+ assert.equal(textOf(find(tree,'tide-model-name')),'DeepSeek-R1')
+ assert.equal(find(tree,'tide-model-track').props['aria-valuemax'],2)
+ assert.equal(find(tree,'tide-model-stops').children.length,3)
+ assert.equal(find(tree,'tide-model-glints').children.length,5)
+
+ // Clicking model name opens inline model picker; selecting a non-reasoning model stays mounted cleanly
+ let stopCount=0
+ find(tree,'tide-model-name').props.onClick({stopPropagation(){stopCount++}})
+ tree=renderTree()
+ assert.equal(stopCount,1)
+ const opts=findAll(tree,'tide-picker-opt')
+ assert.equal(opts.length,2)
+ await opts[1].props.onClick({stopPropagation(){stopCount++}})
+ assert.equal(stopCount,2)
+ assert.deepEqual(selected.at(-1),{provider:'deepseek-official',model:'m2'})
+ tree=renderTree()
+ assert.equal(find(tree,'tide-model-picker'),null,'picker collapses back to panel')
+ assert.equal(textOf(find(tree,'tide-model-name')),'DeepSeek-V3.2','new model stays mounted in card')
+ assert.equal(find(tree,'tide-model-track'),null,'no fake slider for non-reasoning model')
+ assert.equal(textOf(find(tree,'tide-model-none')),'该模型不支持调节强度')
+
+ // Dragging across supported stops previews and commits on release
+ snap={...snap,current:{provider:'deepseek-account',model:'m1',reasoningEffort:'high'}}
+ tree=renderTree()
+ const rect={left:0,top:0,right:232,bottom:24,width:232}
+ const trackEl={focus(){},setPointerCapture(){},getBoundingClientRect:()=>rect}
+ find(tree,'tide-model-track').props.onPointerDown({isPrimary:true,button:0,pointerId:1,clientX:116,clientY:12,currentTarget:trackEl})
+ find(tree,'tide-model-track').props.onPointerMove({pointerId:1,clientX:221,clientY:12,currentTarget:trackEl})
+ tree=renderTree()
+ assert.equal(find(tree,'tide-model-track').props['aria-valuetext'],'极高')
+ assert.equal(textOf(find(tree,'tide-model-tip')),'极高')
+ await find(tree,'tide-model-track').props.onPointerUp({pointerId:1,clientX:221,clientY:12,currentTarget:trackEl})
+ assert.deepEqual(selected.at(-1),{provider:'deepseek-account',model:'m1',reasoningEffort:'xhigh'})
+
+ // Keyboard ArrowLeft steps down; writer-held failure surfaces localized message
+ tree=renderTree()
+ nextResult={ok:false,error:{code:'session/writer-held'}}
+ await find(tree,'tide-model-track').props.onKeyDown({key:'ArrowLeft',preventDefault(){},stopPropagation(){}})
+ assert.deepEqual(selected.at(-1),{provider:'deepseek-account',model:'m1',reasoningEffort:'high'})
+ assert.equal(failures.at(-1),'会话正在其他窗口使用')
+})
+
+test('slider mounts only inside the native model menu and skips restricted sessions',()=>{
+ const mount=new Function(file('src/models.js')+';return mountModelSlider')()
+ const directory={},seen=[]
+ let entry,render
+ const scope={
+  inject(deps,fn){assert.ok(deps.includes('modelDirectories'));fn(scope)},
+  sessions:{subagentAddress:id=>id==='normal'?undefined:{mode:id}},
+  modelDirectories:{directoryFor(id){seen.push(id);return directory}},
+  slots:{
+   inject(name,fn){assert.equal(name,'conversation.input.model.options');fn()},
+   register(opts,component){entry=opts;render=component}
+  }
+ }
+ mount(scope)
+ assert.equal(entry.name,'conversation.input.model.options')
+ assert.equal(entry.inject('normal').modelDirectory,directory)
+ assert.equal(entry.inject('continuable').modelDirectory,directory)
+ assert.equal(render(entry.inject('readonly')),null)
+ assert.deepEqual(seen,['normal','continuable'])
+ assert.ok(!file('src/models.js').includes('conversation.input.dock'))
+ assert.match(file('src/theme.css'),/@keyframes tide-slider-flow/)
+ assert.match(file('src/theme.css'),/@keyframes tide-slider-wave/)
+ assert.match(file('src/theme.css'),/\[data-tides-still\] \.tide-model-track \*[^}]*transition:none!important;animation:none!important/)
+ assert.ok(file('client.js').includes(file('src/models.js')))
+})
+
+test('tour controls stay quiet at rest and the native model menu follows both themes',()=>{
  const css=file('src/theme.css')
  const clientSrc=file('src/client.js')
 
@@ -365,6 +565,11 @@ test('tour controls stay quiet at rest and model switching uses the themed Codex
  assert.match(css,/--tide-menu-shadow:0 22px 56px rgba\(0,0,0,\.64\)/)
  assert.match(css,/--tide-menu-shadow:0 20px 52px rgba\(15,18,24,\.15\)/)
  assert.match(css,/\[data-menu-group-heading\]/)
+ assert.ok(!/caret-shape\s*:\s*block/.test(css),'block caret should not obscure typed characters')
+ assert.match(css,/caret-shape:bar/)
+ assert.match(css,/\.tide-caret\{[^}]*width:2\.5px/)
+ assert.match(clientSrc,/addEventListener\('selectionchange',scheduleCaret\)/)
+ assert.match(clientSrc,/removeEventListener\('selectionchange',scheduleCaret\)/)
 })
 
 test('sky annotations meet WCAG AA contrast on both OLED black and pure white',()=>{

@@ -2,14 +2,14 @@
 
 <img src="whale.svg" width="68" alt="Pixel Tides 像素小鲸鱼" />
 
-# Pixel Tides v2.1
+# Pixel Tides v2.2
 
 **为 DeepSeek Harness 打造纯黑 OLED / 纯白极简双主题、逐日轮换的三级星座星海与西方风格星象铭文**
 
 简体中文 · [English](README.en.md)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.1.0-14171c?style=for-the-badge" alt="Version 2.1.0" />
+  <img src="https://img.shields.io/badge/Version-2.2.0-14171c?style=for-the-badge" alt="Version 2.2.0" />
   <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT" />
   <img src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness ^0.3.0-rc.3" />
   <img src="https://img.shields.io/badge/IAU%20Constellations-88-18181b?style=for-the-badge" alt="88 Modern Constellations" />
@@ -87,7 +87,8 @@ v2.0 收敛为两套克制的纯色极简主题，彻底移除旧版黄昏主题
 ### 3. 巡游、键盘与阅读体验
 
 - 首页铭文下方提供克制的「巡游星海」上一座 / 下一座按钮（静止时自动弱化，双击空白不再误切）；巡游时左侧铭文会同步预览对应星座，并可一键「回到今日」。键盘 `Tab` 可聚焦按钮、铭文和热力图，`Enter` / `空格` 展开解读，方向键在热力图中逐日移动，`Home` / `End` 跳到首尾。
-- 伴星在远景中保持轻微自然的慢速漂浮与微倾，不抢主星焦点；底部原生模型切换器已适配与双主题统一的极简胶囊与浮层外观。
+- 伴星在远景中保持轻微自然的慢速漂浮与微倾，不抢主星焦点；Agent 工作态下日月会浮现柔和工作光晕与像素星闪，且长时间待机后切换状态星海不跳位。
+- 底部原生模型按钮弹出紧凑的双主题**流动星光强度托条**（仅显示当前模型实际支持的推理档位，拖动时浮现档位胶囊），点击顶部模型名可在卡片内直接搜索切换模型而不关闭托条；输入框采用不遮挡文字的 `2.5px` 像素竖线光标，中文输入法拼字时自动回退原生光标。
 - 活动概览的「全部 / 30天 / 7天」现在统一约束会话数、活跃天、高峰时段、常用工作区、运行中数量与热力图高亮；「今日」始终表示今天。热力图每格仍按会话最后活动日归档，这是 v1 以来的既有口径。
 - 星场离屏或窗口隐藏时暂停重绘；窗口失焦会释放按键状态；「低性能模式」与「减少动画」保持可用。
 

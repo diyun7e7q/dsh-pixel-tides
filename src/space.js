@@ -3,6 +3,7 @@
 // Aesthetic discipline: razor-sharp pinpoint stars, needle-thin optical crosshair spikes, whisper-clean
 // exponential alpha sheen (NEVER muddy circular blobs on every star), fading hairline edges, and airy sky space.
 const SKY_PX=2
+const WORK_GLINT_OFFSETS=[[-44,22],[32,-24],[52,13]]
 
 function skyHash(n,seed){
  let x=(Math.imul(n|0,0x27d4eb2d)^(seed|0))|0
@@ -20,6 +21,8 @@ const SKY_THEMES={
   shotColors:['#ffffff','#c0c6d0','#707784','#363a42'],
   moonCore:'#f4f5f7',
   moonRim:'#a4aab4',
+  workLight:'rgba(138,182,238,0.40)',
+  glint:'#c2ddff',
   shimmer:['#e2e5ea','#8a909b','#40444d'],
   horizonLine:'rgba(255,255,255,0.14)',
   telemetry:'rgba(196,204,218,0.78)',
@@ -70,6 +73,8 @@ const SKY_THEMES={
   shotColors:['#3a414d','#868e9c','#c6ccd4'],
   sunCore:'#dec89a',
   sunRim:'#bfa46f',
+  workLight:'rgba(219,165,76,0.46)',
+  glint:'#a57b39',
   shimmer:['#d4c29a','#bec5cf','#dfe3e8'],
   horizonLine:'rgba(124,132,144,0.24)',
   telemetry:'rgba(64,72,86,0.90)',
@@ -409,7 +414,7 @@ function createSkyScene(width,height,theme,opts={}){
  const roster=opts.roster||null
  let browseOffset=opts.sectorIndex||0
  let transition=null
- let thinkEase=0
+ let thinkEase=0,workTime=0,lastTime=null
 
  // Spacious, uncrowded sky layout:
  //   - 1 primary daily centerpiece in the open right-center vault (synced 1:1 with inscription)
@@ -476,10 +481,9 @@ function createSkyScene(width,height,theme,opts={}){
   if(node.glow>0)node.glow=Math.max(0,node.glow-dt*.55)
   const spec=pal.tiers[node.tier]||pal.tiers[1]
 
-  const breathRate=(Math.PI*2/spec.breathPeriod)*(1+thinkAmt*.18)
-  const breathWave=Math.sin(time*breathRate+node.phase)
+  const breathWave=Math.sin((time+workTime*.18)*Math.PI*2/spec.breathPeriod+node.phase)
   const breath=1+breathWave*(spec.breathAmp*(1+thinkAmt*.22))
-  const glowBoost=1+node.glow*.55
+  const glowBoost=1+node.glow*.55+(node.isFeatured?thinkAmt*.22:0)
   // True foreground/background visual depth: today's focal constellation ALWAYS commands the canvas,
   // while companion constellations recede cleanly into distant depth (never overshadowing today's star).
   const depthVis=node.isFeatured?1:(node.tier>=2?.44:.30)
@@ -498,7 +502,7 @@ function createSkyScene(width,height,theme,opts={}){
    const d=node.dust[i]
    const [dx,dy]=place(d.x+Math.sin(time*.22+d.phase)*d.drift,d.y+Math.cos(time*.18+d.phase)*(d.drift*.6))
    if(dy<6||dy>skyHeight-6)continue
-   const tw=.52+.48*Math.sin(time*(.9+thinkAmt*.35)+d.phase)
+   const tw=.52+.48*Math.sin(time*.9+workTime*.35+d.phase)
    ctx.fillStyle=spec.dust[d.colorIdx%spec.dust.length]
    ctx.globalAlpha=Math.min(1,tw*breath*alphaScale*effVis*Math.min(1,starProg*1.4))
    ctx.fillRect(Math.round(dx),Math.round(dy),1,1)
@@ -508,7 +512,7 @@ function createSkyScene(width,height,theme,opts={}){
   if(edgeProg>0&&node.edges.length){
    const totalEdges=node.edges.length
    const gap=node.tier===3?5.5:node.tier===2?4.5:(focalBoost?4.0:3.2)
-   const edgeW=focalBoost?.84:spec.lineW
+   const edgeW=(focalBoost?.84:spec.lineW)+(node.isFeatured?thinkAmt*.15:0)
    const edgeAlpha=Math.min(1,breath*glowBoost*alphaScale*effVis*(focalBoost?1.35:1))
    for(let ei=0;ei<totalEdges;ei++){
     const [a,b]=node.edges[ei]
@@ -525,7 +529,7 @@ function createSkyScene(width,height,theme,opts={}){
    // Calm starlight pulse bead tracing the focal constellation's edges on Tier 3 OR during Agent thinking state
    const pulseAlpha=node.tier===3?1:(node.isFeatured&&thinkAmt>.04?thinkAmt*.82:0)
    if(pulseAlpha>.02&&edgeProg>=.96&&time>0){
-    const cyc=(time*(.18+thinkAmt*.12))%totalEdges
+    const cyc=(time*.18+workTime*.12)%totalEdges
     const ei=Math.floor(cyc)
     const frac=cyc-ei
     const [ea,eb]=node.edges[ei]
@@ -533,8 +537,9 @@ function createSkyScene(width,height,theme,opts={}){
     if(pa&&pb){
      const [bx,by]=place(pa.x+(pb.x-pa.x)*frac,pa.y+(pb.y-pa.y)*frac)
      if(by>8&&by<skyHeight-8){
-      drawOpticalSheen(ctx,bx,by,5.5,spec.haloOuter||spec.haloInner,.58*pulseAlpha*alphaScale*effVis)
-      drawStarCore(ctx,bx,by,1.2,spec.alphaCore,.84*pulseAlpha*alphaScale*effVis)
+      const light=pulseAlpha*alphaScale*effVis
+      drawOpticalSheen(ctx,bx,by,5.5+thinkAmt*5,spec.haloOuter||spec.haloInner,.58*light)
+      drawStarCore(ctx,bx,by,1.2+thinkAmt*.4,spec.alphaCore,.84*light)
      }
     }
    }
@@ -551,7 +556,7 @@ function createSkyScene(width,height,theme,opts={}){
    if(sy<6||sy>skyHeight-6)continue
    const isAlpha=i===node.alpha
    const isBeta=i===node.beta
-   const starTw=.86+.14*Math.sin(time*(1.1+thinkAmt*.3)+pt.phase)
+   const starTw=.86+.14*Math.sin(time*1.1+workTime*.3+pt.phase)
    const starAlpha=Math.min(1,starTw*breath*glowBoost*alphaScale*effVis*sp*(focalBoost?1.18:1))
    const baseR=isAlpha?spec.alphaR:(spec.starMin+(spec.starMax-spec.starMin)*pt.mag)
    const r=focalBoost?baseR*1.16:baseR
@@ -659,7 +664,12 @@ function createSkyScene(width,height,theme,opts={}){
    const px=SKY_PX
    const targetThink=agentMood==='thinking'||agentMood==='reading'||agentMood==='searching'||agentMood==='coding'?1:0
    thinkEase=isStatic?0:(thinkEase+(targetThink-thinkEase)*Math.min(1,dt*1.8))
-   const flowSpeed=1+thinkEase*.34
+   // Accumulate only the extra motion. Scaling the entire clock would shift
+   // the sky by minutes of drift on a mood change in a long-running chat.
+   if(isStatic||lastTime===null||time<lastTime)workTime=0
+   else workTime+=(time-lastTime)*thinkEase
+   lastTime=time
+   const flowTime=time+workTime*.34
 
    const wrapY=y=>{
     const m=skyHeight-12
@@ -669,16 +679,14 @@ function createSkyScene(width,height,theme,opts={}){
    const wrapX=x=>(((x%width)+width)%width)
 
    // 1. Living Ambient Starfield (quiet stratified westward celestial flow)
-   const starAlphaBase=(themeKey==='dawn'?.58:.90)*chatScale
+   const starAlphaBase=(themeKey==='dawn'?.58:.90)*chatScale*(1+thinkEase*.12)
    for(let i=0;i<stars.length;i++){
     const s=stars[i]
-    const twinkle=isStatic?1:(.62+.38*Math.sin(time*(1.05+thinkEase*.25)+s.phase))
+    const twinkle=isStatic?1:(.62+.38*Math.sin(time*1.05+workTime*.25+s.phase))
     ctx.globalAlpha=starAlphaBase*s.alpha*twinkle
     ctx.fillStyle=s.color
-    const sx=wrapX(s.x+time*s.driftX*flowSpeed)
-    const sy=hero||!scrollY
-     ?wrapY(s.y+time*s.driftY*flowSpeed)
-     :wrapY(s.y-scrollY*s.depth+time*s.driftY)
+    const sx=wrapX(s.x+flowTime*s.driftX)
+    const sy=wrapY(s.y+flowTime*s.driftY-(hero?0:scrollY*s.depth))
     ctx.fillRect(Math.round(sx),Math.round(sy),s.size,s.size)
    }
 
@@ -727,7 +735,26 @@ function createSkyScene(width,height,theme,opts={}){
    const bx=Math.round(width*(hero?.88:pal.bodyX))
    const by=Math.round(skyHeight*(hero?.16:pal.bodyY))
    if(opts.bodies){
-    ctx.globalAlpha=(themeKey==='dawn'?.90:.94)*(hero?1:Math.min(.84,chatScale*.95))
+    const bodyAlpha=(themeKey==='dawn'?.90:.94)*(hero?1:Math.min(.84,chatScale*.95))
+    if(thinkEase>.01){
+     const light=thinkEase*chatScale
+     const radius=Math.min(148,width*.18,skyHeight*.24)
+     drawOpticalSheen(ctx,bx,by,radius,pal.workLight,light*(.88+.12*Math.sin(time*1.2)))
+     // Three pixel glints, staggered so the whole cluster never flashes at once.
+     ctx.fillStyle=pal.glint
+     for(let i=0;i<WORK_GLINT_OFFSETS.length;i++){
+      const [dx,dy]=WORK_GLINT_OFFSETS[i]
+      const x=bx+dx,y=by+dy
+      const tw=.62+.30*Math.sin(time*1.6+i*2.1)
+      ctx.globalAlpha=light*tw
+      ctx.fillRect(x,y,px,px)
+      if(i===2)continue
+      ctx.globalAlpha=light*tw*tw*.8
+      ctx.fillRect(x-2,y,6,1)
+      ctx.fillRect(x,y-3,1,8)
+     }
+    }
+    ctx.globalAlpha=bodyAlpha+(1-bodyAlpha)*thinkEase*.32*chatScale
     if(themeKey==='dawn'){
      const r=Math.min(hero?19:14,Math.max(12,Math.round(Math.min(width,height)*(hero?.021:.016))))
      drawPixelSun(ctx,bx,by,r,px,pal.sunCore,pal.sunRim,time)
@@ -784,11 +811,11 @@ function createSkyScene(width,height,theme,opts={}){
     const seaH=height-horizonY
     const wp=3
     const oceanAlpha=hero?1:chatScale*.76
-    const waveSpeed=1+thinkEase*.24
+    const waveTime=time+workTime*.24
     ctx.fillStyle=pal.horizonLine
     ctx.globalAlpha=oceanAlpha
     for(let x=0;x<width;x+=wp*6){
-     const wave=Math.sin(x*.014+time*.75*waveSpeed)
+     const wave=Math.sin(x*.014+waveTime*.75)
      if(wave>-.25){
       const len=wave>.45?wp*4:wp*2
       ctx.fillRect(x,horizonY,len,1)
@@ -800,10 +827,10 @@ function createSkyScene(width,height,theme,opts={}){
       const ry=horizonY+6+r*9
       const taper=1-r/(rows+1.5)
       const baseW=Math.max(wp*2,(themeKey==='dawn'?44:52)*taper)
-      const drift=Math.round(Math.sin(time*1.65*waveSpeed+r*1.25)*7/wp)*wp
-      const w=Math.max(wp*2,Math.round((baseW+Math.sin(time*1.3*waveSpeed+r*2.0)*8)/wp)*wp)
+      const drift=Math.round(Math.sin(waveTime*1.65+r*1.25)*7/wp)*wp
+      const w=Math.max(wp*2,Math.round((baseW+Math.sin(waveTime*1.3+r*2.0)*8)/wp)*wp)
       ctx.fillStyle=pal.shimmer[Math.min(pal.shimmer.length-1,Math.floor(r/3))]
-      ctx.globalAlpha=(themeKey==='dawn'?.54:.60)*taper*taper*oceanAlpha
+      ctx.globalAlpha=(themeKey==='dawn'?.54:.60)*taper*taper*oceanAlpha*(1+thinkEase*.24)
       ctx.fillRect(Math.round((bx-w/2+drift)/wp)*wp,ry,w,2)
      }
     }

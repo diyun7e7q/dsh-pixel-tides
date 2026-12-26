@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.2.0 (2026-12-26)
+
+### Added
+- **Starlight reasoning-effort slider & inline model switcher (`src/models.js`)**: Mounted inside DSH's native model menu (`conversation.input.model.options`, skipping non-continuable subagent sessions). Displays a compact model-name header above a flowing celestial slider with 4-point starlight glints, star stops, and drifting stardust/shimmer tailored to both Pure Black OLED (silver moonlight) and Pure White Minimalist (mist-to-champagne silk) themes. Exposes only the reasoning strengths supported by the active model, shows a transient floating level pill while dragging, and opens an inline grouped/searchable model list so switching models stays inside the card without closing the popover.
+- **Working-state celestial glow (`src/space.js`)**: Adds a subtle soft aura and staggered pixel glints around the Moon (cool moonlight in Midnight) and Sun (warm sunlit halo in Dawn) plus gentle focal constellation, starfield, and water-shimmer elevation during active agent states (`thinking` / `reading` / `searching` / `coding`), smoothly fading out at rest and honoring sky visibility, chat brightness, and reduced-motion settings.
+
+### Improved
+- **Crisp 2.5px vertical pixel caret (`src/client.js`, `src/theme.css`)**: Replaced the character-obscuring `caret-shape: block` with a clean `2.5px` vertical bar caret that stays solid while typing and automatically falls back to native `caret-shape: bar` during IME composition, range selection, or blur without mutating editor DOM.
+
+### Fixed
+- **Long-idle starfield jump (`src/space.js`)**: Switched active-state motion boost from scaling total elapsed time to frame-delta accumulation (`workTime`), eliminating starfield and wave jumps when work starts after a long idle session.
+
 ## 2.1.1 (2026-12-25)
 
 ### Fixed
