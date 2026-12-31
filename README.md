@@ -2,16 +2,16 @@
 
 <img src="whale.svg" width="68" alt="Pixel Tides 像素小鲸鱼" />
 
-# Pixel Tides v2.2
+# Pixel Tides v2.3
 
-**为 DeepSeek Harness 打造纯黑 OLED / 纯白极简双主题、逐日轮换的三级星座星海与西方风格星象铭文**
+**为 DeepSeek Harness 打造「玄夜星潮 / 素昼晴汐」双极简主题、中英自由切换、科幻黑白巨鲸 × 三级星座星海、像素矩阵推理强度滑块与 8 动作互动小鲸鱼**
 
 简体中文 · [English](README.en.md)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.2.0-14171c?style=for-the-badge" alt="Version 2.2.0" />
+  <img src="https://img.shields.io/badge/Version-2.3.0-14171c?style=for-the-badge" alt="Version 2.3.0" />
   <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness ^0.3.0-rc.3" />
+  <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness >=0.3.0-rc.3" />
   <img src="https://img.shields.io/badge/IAU%20Constellations-88-18181b?style=for-the-badge" alt="88 Modern Constellations" />
   <img src="https://img.shields.io/badge/100%25%20Local-0%20Token-525a66?style=for-the-badge" alt="100% Local Zero Token" />
 </p>
@@ -35,7 +35,7 @@
 
 ## 快速安装
 
-适配 DeepSeek Harness Desktop `^0.3.0-rc.3`（`0.3.x`，包含 `rc.3`、`rc.4`、`rc.5` 及后续 `0.3.x` 版本；已在 `0.3.0-rc.5` 验证），需要 Node.js `>= 18`。
+适配 DeepSeek Harness Desktop `>=0.3.0-rc.3`（跨版本抗脆弱加载，已在 `0.3.0-rc.5` 与 `0.4.0-rc.2` 验证），需要 Node.js `>= 18`。
 
 ```bash
 git clone https://github.com/diyun7e7q/dsh-pixel-tides.git
@@ -51,14 +51,14 @@ npm run unlink:desktop
 
 ---
 
-## 双极简主题
+## 双极简主题与中英切换
 
-v2.0 收敛为两套克制的纯色极简主题，彻底移除旧版黄昏主题、大圆框星盘外圈与繁杂装饰：
+收敛为两套克制的纯色极简主题，支持在「设置 -> 像素皮肤」顶栏通过 **`中文 | EN`** 一键实时切换完整中英文界面：
 
 | 主题 | 定位 | 视觉层级要点 |
 | --- | --- | --- |
-| **纯黑 OLED**（默认主主题） | `#000000` 纯粹暗夜星海 | 通过星体亮度、十字星芒锋利度与双层光晕强度拉开三级星座层次；像素月牙与水面倒影、黑白灰热力图、蓝鲸作为主视觉点缀 |
-| **纯白极简** | `#ffffff` 纯净纸白空间 | 全界面严禁高饱和亮蓝，**仅保留像素蓝鲸为画面唯一高饱和彩色点缀**；普通星座雾银灰、黄道星座低饱和冷墨石板灰+浅银晕、本命星座墨黑星核+克制香槟金/银双层光晕 |
+| **玄夜星潮 · Nocturne Tide**（默认主主题） | `#000000` 纯粹暗夜星海 | 叠加宿主黑白科幻巨鲸与高密度 3 层视差星海、7 座流动星座与水岸 `01` 字节浪花；像素月牙与水面倒影、紧凑 3×2 概览、蓝鲸与左侧边栏 2px 鲸蓝指示条遥相呼应 |
+| **素昼晴汐 · Alabaster Dawn** | `#ffffff` 纯净纸白空间 | 全界面严禁高饱和亮蓝，**仅保留像素蓝鲸与选中指示条为克制色彩锚点**；普通星座雾银灰、黄道星座冷墨石板灰+浅银晕、本命星座墨黑星核+克制香槟金/银双层光晕 |
 
 ---
 
@@ -88,7 +88,7 @@ v2.0 收敛为两套克制的纯色极简主题，彻底移除旧版黄昏主题
 
 - 首页铭文下方提供克制的「巡游星海」上一座 / 下一座按钮（静止时自动弱化，双击空白不再误切）；巡游时左侧铭文会同步预览对应星座，并可一键「回到今日」。键盘 `Tab` 可聚焦按钮、铭文和热力图，`Enter` / `空格` 展开解读，方向键在热力图中逐日移动，`Home` / `End` 跳到首尾。
 - 伴星在远景中保持轻微自然的慢速漂浮与微倾，不抢主星焦点；Agent 工作态下日月会浮现柔和工作光晕与像素星闪，且长时间待机后切换状态星海不跳位。
-- 底部原生模型按钮弹出紧凑的双主题**流动星光强度托条**（仅显示当前模型实际支持的推理档位，拖动时浮现档位胶囊），点击顶部模型名可在卡片内直接搜索切换模型而不关闭托条；输入框采用不遮挡文字的 `2.5px` 像素竖线光标，中文输入法拼字时自动回退原生光标。
+- 底部原生模型按钮弹出紧凑的双主题**像素矩阵推理强度滑块**（仅显示当前模型实际支持的推理档位，磁吸阻尼回弹、峰值档位 30fps 薰衣草紫流光像素矩阵），点击顶部模型名可在卡片内直接搜索切换模型与置顶 4 个常用模型（支持 `1`–`4` 快捷键）；输入框采用不遮挡文字的 `2.5px` 像素竖线光标，中文输入法拼字时自动回退原生光标；点击小鲸鱼支持 8 种像素互动动作与 5 连击彩蛋。
 - 活动概览的「全部 / 30天 / 7天」现在统一约束会话数、活跃天、高峰时段、常用工作区、运行中数量与热力图高亮；「今日」始终表示今天。热力图每格仍按会话最后活动日归档，这是 v1 以来的既有口径。
 - 星场离屏或窗口隐藏时暂停重绘；窗口失焦会释放按键状态；「低性能模式」与「减少动画」保持可用。
 
@@ -127,5 +127,6 @@ npm run check:desktop
 - 像素字体：[Ark Pixel Font 方舟像素字体](https://github.com/TakWolf/ark-pixel-font)（SIL OFL 1.1）
 - 88 星座数据：[ofrohn/d3-celestial](https://github.com/ofrohn/d3-celestial)（BSD 3-Clause）
 - 仅在 CSS 中按名称引用的可选本机字体：Cinzel / Noto Serif SC / LXGW WenKai（SIL OFL 1.1，未随包分发）
-- 布局与像素鲸鱼互动灵感致谢：[zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme)（MIT）
+- 布局、像素鲸鱼互动与字符波纹灵感致谢：[zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme)（MIT）
+- 推理强度滑块磁吸物理与像素流光矩阵参考致谢：[zanwei/claude-model-selector](https://github.com/zanwei/claude-model-selector)（MIT）
 - 完整声明见 [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt)。

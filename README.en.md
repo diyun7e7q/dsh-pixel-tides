@@ -2,30 +2,30 @@
 
 <img src="whale.svg" width="68" alt="Pixel Tides Pixel Whale" />
 
-# Pixel Tides v2.2
+# Pixel Tides v2.3
 
-**Pure Black OLED & Pure White Minimalist themes for DeepSeek Harness with a daily 3-tier constellation starfield, Western-themed scoring model, bilingual inscriptions, and interactive pixel whale.**
+**Nocturne Tide (Pure Black OLED) & Alabaster Dawn (Pure White Minimalist) themes for DeepSeek Harness — with live ZH/EN switching, native sci-fi whale & 3-tier 88-constellation starfield, pixel-matrix effort slider, refined sidebar, and 8-trick interactive pixel whale.**
 
 [简体中文](README.md) · English
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.2.0-14171c?style=for-the-badge" alt="Version 2.2.0" />
+  <img src="https://img.shields.io/badge/Version-2.3.0-14171c?style=for-the-badge" alt="Version 2.3.0" />
   <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT" />
-  <img src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness ^0.3.0-rc.3" />
+  <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness >=0.3.0-rc.3" />
   <img src="https://img.shields.io/badge/IAU%20Constellations-88-18181b?style=for-the-badge" alt="88 Modern Constellations" />
 </p>
 
 </div>
 
 > [!TIP]
-> 100% offline and local — zero external network requests, zero extra Token cost. Preserves the 26-week session heatmap (each cell is filed under the session's last activity day), pixel Sun/Moon, pixel water shimmer, and 32×24 interactive blue whale.
+> 100% offline and local — zero external network requests, zero extra Token cost. Includes instant **中文 / EN** switching in Settings, 26-week session heatmap with active streak & voyage milestones, pixel Sun/Moon, waterline `01` surf wake, and a 32×24 interactive blue whale with 8 pixel tricks.
 
-Requires DeepSeek Harness Desktop `^0.3.0-rc.3` (`0.3.x`, including `rc.3`, `rc.4`, `rc.5`, and later `0.3.x` releases; verified on `0.3.0-rc.5`) and Node.js `>= 18`.
+Requires DeepSeek Harness Desktop `>=0.3.0-rc.3` (cross-version resilient loader verified on `0.3.0-rc.5` and `0.4.0-rc.2`) and Node.js `>= 18`.
 
 ## Dual Minimalist Themes
 
-- **Pure Black OLED (`midnight`, default)**: True `#000000` canvas where star luminance, optical diffraction spike sharpness, and dual halos separate the 3 constellation tiers.
-- **Pure White Minimalist (`dawn`)**: Pure `#ffffff` canvas with zero high-saturation blue UI or sky tokens—leaving the pixel **Blue Whale** as the sole vivid color accent. Ordinary constellations appear in mist silver-gray, zodiac signs in low-saturation cool ink slate with pale silver halos, and the natal sign with an ink-black core and restrained champagne-gold/silver dual halos.
+- **Nocturne Tide (`midnight`, default)**: True `#000000` OLED canvas layering DSH's animated monochrome sci-fi whale with a lush 3-tier parallax starfield, 7 cruising constellations, waterline `01` binary surf wake, and a refined obsidian sidebar anchored by a `2px` whale-blue active bar.
+- **Alabaster Dawn (`dawn`)**: Pure `#ffffff` minimalist canvas where the pixel **Blue Whale** and restrained active indicators stand as the sole color accents. Ordinary constellations appear in mist silver-gray, zodiac signs in cool ink slate with pale silver halos, and the natal sign with an ink-black core and restrained champagne-gold/silver dual halos.
 
 ## Western-Themed Daily Scoring & 3-Tier Starfield
 
@@ -45,4 +45,4 @@ npm run link:desktop # Link into DeepSeek Harness Desktop
 ## Licenses & Credits
 
 - Code: **[MIT License](LICENSE)** © 2026 [diyun7e7q](https://github.com/diyun7e7q)
-- Fonts & Data: Ark Pixel Font (SIL OFL 1.1), `ofrohn/d3-celestial` (BSD 3-Clause), Cinzel / Noto Serif SC / LXGW WenKai (SIL OFL 1.1), and layout/whale inspiration from `zkforge/dsh-claude-desktop-theme` (MIT). See [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+- Fonts & Data: Ark Pixel Font (SIL OFL 1.1), `ofrohn/d3-celestial` (BSD 3-Clause), Cinzel / Noto Serif SC / LXGW WenKai (SIL OFL 1.1), layout/whale/ripple inspiration from `zkforge/dsh-claude-desktop-theme` (MIT), and effort slider physics & pixel-flow field adapted from `zanwei/claude-model-selector` (MIT). See [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).

@@ -17,7 +17,13 @@ const SKY_THEMES={
  midnight:{
   horizonRatio:.85,
   bodyX:.88,bodyY:.16,
-  bgStars:['#ffffff','#d4d8e0','#8f96a3','#5c626e'],
+  bgStars:['#ffffff','#eef4ff','#d8e4fa','#f6ead4','#c2cee6','#8e9ab2','#646e82'],
+  milkyGlow:['rgba(176,200,240,0.042)','rgba(218,200,168,0.026)','rgba(130,158,218,0.034)'],
+  beaconSpike:'rgba(242,247,255,0.82)',
+  beaconHalo:'rgba(198,218,248,0.24)',
+  binaryInk:'#dbe7ff',
+  binaryAccent:'#ffffff',
+  binaryBokeh:'#aec2e6',
   shotColors:['#ffffff','#c0c6d0','#707784','#363a42'],
   moonCore:'#f4f5f7',
   moonRim:'#a4aab4',
@@ -69,7 +75,13 @@ const SKY_THEMES={
  dawn:{
   horizonRatio:.85,
   bodyX:.88,bodyY:.16,
-  bgStars:['#adb4be','#c4cad2','#9aa2ad','#d2d7de'],
+  bgStars:['#3e4654','#5b6474','#7a8393','#9f8658','#b39a6d','#6c7585'],
+  milkyGlow:['rgba(196,176,138,0.082)','rgba(148,158,174,0.064)','rgba(178,164,136,0.056)'],
+  beaconSpike:'rgba(40,48,62,0.78)',
+  beaconHalo:'rgba(186,162,116,0.26)',
+  binaryInk:'#3f4756',
+  binaryAccent:'#181d26',
+  binaryBokeh:'#6d7686',
   shotColors:['#3a414d','#868e9c','#c6ccd4'],
   sunCore:'#dec89a',
   sunRim:'#bfa46f',
@@ -280,7 +292,7 @@ function drawStarCore(ctx,x,y,r,color,alpha){
  ctx.globalAlpha=prev
 }
 
-// Project constellation geometry + identify top-2 brightest stars (so only primary stars get optical spikes/sheen, never every dot!)
+// Project constellation geometry with delicate astronomical survey triangulation, nebula lobes & stardust
 function projectTierConstellation(con,tier,cx,cy,boxSize,seedOffset,isFeatured=false){
  if(!con)return null
  const boxX=cx-boxSize/2
@@ -292,17 +304,43 @@ function projectTierConstellation(con,tier,cx,cy,boxSize,seedOffset,isFeatured=f
   mag:mags[i]??(i===con.alpha?1:0.50),
   phase:skyHash(i*17+seedOffset,901)*Math.PI*2
  }))
- // Find the 2nd brightest non-alpha star index (must be visually separated from alpha so spikes never collide)
+ // Find the 2nd brightest non-alpha star index (separated from alpha so spikes never collide)
  const alphaIdx=con.alpha||0
  const alphaPt=pts[alphaIdx]||pts[0]
  let betaIdx=-1,betaMag=-1
  for(let i=0;i<pts.length;i++){
   if(i===alphaIdx)continue
-  if(alphaPt&&Math.hypot(pts[i].x-alphaPt.x,pts[i].y-alphaPt.y)<boxSize*.18)continue
+  if(alphaPt&&Math.hypot(pts[i].x-alphaPt.x,pts[i].y-alphaPt.y)<boxSize*.16)continue
   if(pts[i].mag>betaMag){betaMag=pts[i].mag;betaIdx=i}
  }
  const edges=con.edges||[]
- const dustCount=tier===3?14:tier===2?9:4
+ // Build delicate secondary astronomical triangulation chords so constellations look intricate rather than bare sticks
+ const primarySet=new Set(edges.map(([a,b])=>a<b?`${a}:${b}`:`${b}:${a}`))
+ const subEdges=[]
+ const maxSub=isFeatured?18:(tier>=2?11:5)
+ const maxDist=boxSize*(isFeatured?.46:.40)
+ for(let i=0;i<pts.length&&subEdges.length<maxSub;i++){
+  const cands=[]
+  for(let j=i+1;j<pts.length;j++){
+   if(primarySet.has(`${i}:${j}`))continue
+   const d=Math.hypot(pts[i].x-pts[j].x,pts[i].y-pts[j].y)
+   if(d>boxSize*.10&&d<=maxDist)cands.push([j,d])
+  }
+  cands.sort((a,b)=>a[1]-b[1])
+  for(let k=0;k<Math.min(2,cands.length)&&subEdges.length<maxSub;k++){
+   subEdges.push([i,cands[k][0]])
+  }
+ }
+ // Sculpted constellation nebula lobes centered on alpha + weighted star clusters
+ const nebula=[]
+ if(pts.length){
+  let sx=0,sy=0
+  for(const p of pts){sx+=p.x;sy+=p.y}
+  nebula.push({x:sx/pts.length,y:sy/pts.length,r:boxSize*(isFeatured?.48:.38)})
+  if(alphaPt)nebula.push({x:alphaPt.x,y:alphaPt.y,r:boxSize*(isFeatured?.30:.22)})
+  if(betaIdx>=0&&pts[betaIdx])nebula.push({x:pts[betaIdx].x,y:pts[betaIdx].y,r:boxSize*(isFeatured?.26:.19)})
+ }
+ const dustCount=isFeatured?34:(tier===3?28:tier===2?18:10)
  const dust=[]
  for(let i=0;i<dustCount;i++){
   let bx=cx,by=cy
@@ -315,14 +353,14 @@ function projectTierConstellation(con,tier,cx,cy,boxSize,seedOffset,isFeatured=f
     by=a.y+(b.y-a.y)*t
    }
   }
-  const spread=tier===3?boxSize*.16:tier===2?boxSize*.14:boxSize*.11
+  const spread=isFeatured?boxSize*.20:(tier===3?boxSize*.18:tier===2?boxSize*.15:boxSize*.12)
   const ang=skyHash(i*23+seedOffset,547)*Math.PI*2
-  const rad=(0.35+skyHash(i*29+seedOffset,719)*0.65)*spread
+  const rad=(0.25+skyHash(i*29+seedOffset,719)*0.75)*spread
   dust.push({
    x:bx+Math.cos(ang)*rad,
    y:by+Math.sin(ang)*rad,
-   size:1,
-   drift:(skyHash(i*19+seedOffset,419)-.5)*2.8,
+   size:i%5===0?1.5:1,
+   drift:(skyHash(i*19+seedOffset,419)-.5)*4.2,
    phase:skyHash(i*37+seedOffset,223)*Math.PI*2,
    colorIdx:i%2
   })
@@ -338,32 +376,45 @@ function projectTierConstellation(con,tier,cx,cy,boxSize,seedOffset,isFeatured=f
   tier,
   isFeatured,
   cx,cy,boxSize,
-  pts,edges,dust,
+  pts,edges,subEdges,nebula,dust,
+  cruiseSpeed:isFeatured?0:-(tier>=2?(14+skyHash(seedOffset*7+1,313)*7):(7.5+skyHash(seedOffset*7+1,313)*4.5)),
   phase:skyHash(seedOffset*41+3,613)*Math.PI*2,
   glow:0
  }
 }
 
-// Companions sway on two slow, incommensurate oscillations with a barely perceptible tilt,
-// like constellations suspended in still water. The daily focal star keeps its original anchor.
-function constellationFloat(node,time){
+// Living deep-space orbital drift: the focal constellation cruises gracefully in the foreground
+// while companion constellations stream continuously across the sky in true parallax depth.
+function constellationFloat(node,time,width=0){
+ const phase=node.phase||0
  if(node.isFeatured){
-  return {
-   x:Math.sin(time*.11+node.phase)*(node.tier===3?2.2:1.6),
-   y:Math.cos(time*.08+node.phase)*(node.tier===3?1.6:1.2),
-   angle:0
-  }
+  const ampX=Math.min(28,Math.max(16,(node.boxSize||220)*.095))
+  const ampY=Math.min(16,Math.max(10,(node.boxSize||220)*.058))
+  const x=ampX*(.70*Math.sin(time*.42+phase)+.30*Math.sin(time*.19+phase*1.6))
+  const y=ampY*(.68*Math.cos(time*.34+phase*1.2)+.32*Math.sin(time*.17+phase*2.1))
+  const angle=.034*Math.sin(time*.28+phase)+.012*Math.cos(time*.14+phase*1.5)
+  return {x,y,angle,edgeFade:1}
  }
  const near=node.tier>=2
- const amp=near?Math.min(9,Math.max(5.5,node.boxSize*.045)):Math.min(5.5,Math.max(3.2,node.boxSize*.04))
- const pace=near?1:.82
- const phase=node.phase
- const x=amp*(.68*Math.sin(time*.19*pace+phase)+.32*Math.sin(time*.071*pace+phase*1.7)+.06*Math.sin(time*.43*pace+phase*.6))
- const y=amp*.72*(.62*Math.cos(time*.16*pace+phase*1.25)+.38*Math.sin(time*.093*pace+phase*1.9))
- const angle=near
-  ?.013*Math.sin(time*.12*pace+phase*1.35)+.0045*Math.sin(time*.057*pace+phase*.7)
-  :.007*Math.sin(time*.10*pace+phase*1.35)+.0025*Math.sin(time*.049*pace+phase*.7)
- return {x,y,angle}
+ const pace=near?1:.76
+ const swayY=(near?14:9)*(.66*Math.cos(time*.36*pace+phase*1.2)+.34*Math.sin(time*.17*pace+phase*1.9))
+ const angle=(near?.038:.022)*Math.sin(time*.28*pace+phase*1.3)+.010*Math.sin(time*.13*pace+phase*.7)
+ const speed=typeof node.cruiseSpeed==='number'?node.cruiseSpeed:-(near?16:9)
+ let x=0,edgeFade=1
+ if(width>0){
+  const pad=Math.max(90,(node.boxSize||140)*.62)
+  const span=width+pad*2
+  const rawX=((node.cx+time*speed+pad)%span+span)%span-pad
+  x=rawX-node.cx
+  const margin=Math.min(130,width*.14)
+  const leftFade=Math.max(0,Math.min(1,(rawX+pad*.45)/Math.max(1,margin)))
+  const rightFade=Math.max(0,Math.min(1,(width+pad*.45-rawX)/Math.max(1,margin)))
+  edgeFade=Math.min(leftFade,rightFade)
+ }else{
+  const amp=near?Math.min(18,Math.max(11,(node.boxSize||150)*.10)):Math.min(12,Math.max(7,(node.boxSize||110)*.09))
+  x=amp*(.68*Math.sin(time*.42*pace+phase)+.32*Math.sin(time*.18*pace+phase*1.7))
+ }
+ return {x,y:swayY,angle,edgeFade}
 }
 
 function createSkyScene(width,height,theme,opts={}){
@@ -372,6 +423,7 @@ function createSkyScene(width,height,theme,opts={}){
  const hero=Boolean(opts.hero)
  const showOcean=Boolean(opts.ocean)
  const showLabels=opts.starLabels!==false
+ const lang=opts.lang==='en'?'en':'zh'
  const horizonY=showOcean?Math.max(180,Math.round(height*(hero?pal.horizonRatio:.86))):height
  const skyHeight=horizonY
  const density=Math.max(.2,Math.min(1.8,(opts.density||55)/55))
@@ -379,34 +431,96 @@ function createSkyScene(width,height,theme,opts={}){
  const seed=520260+(themeKey==='dawn'?19:0)
  const areaScale=(width*skyHeight)/(1180*740)
 
- // 1. Living background micro-starfield + subtle diagonal pinpoint Milky Way whisper band
- const count=Math.round((themeKey==='dawn'?52:hero?156:116)*density*Math.max(.55,Math.min(1.5,areaScale)))
+ // 1. Lush 4-layer deep-space starfield: diagonal Milky Way river, stratified vault, open star clusters & 1st-mag beacons
+ const baseCount=themeKey==='dawn'?(hero?320:130):(hero?720:300)
+ const count=Math.round(baseCount*density*Math.max(.68,Math.min(1.6,areaScale)))
  const stars=[]
  for(let i=0;i<count;i++){
-  const inMilkyBand=i%3===0
+  const inMilkyBand=i%10<5
   let sx,sy
   if(inMilkyBand){
-   // Crisp 1px pinpoint band sweeping quietly from lower-left sky toward upper-right moon/sun
+   // Rich diagonal Milky Way river sweeping from lower-left sky up toward upper-right moon/sun
    const t=skyHash(i*5+1,seed)
-   const spread=(skyHash(i*5+2,seed)+skyHash(i*11+3,seed)-1)*skyHeight*.22
+   const g=(skyHash(i*5+2,seed)+skyHash(i*11+3,seed)+skyHash(i*17+7,seed)-1.5)/1.5
+   const spread=g*skyHeight*.26
    sx=t*width
-   sy=Math.max(8,Math.min(skyHeight-12,skyHeight*(.82-t*.68)+spread))
+   sy=Math.max(8,Math.min(skyHeight-10,skyHeight*(.86-t*.72)+spread))
   }else{
    sx=skyHash(i*5+1,seed)*width
-   sy=skyHash(i*5+2,seed)*(skyHeight-16)+8
+   sy=skyHash(i*5+2,seed)*(skyHeight-14)+7
   }
   const q=skyHash(i*5+3,seed)
   const color=pal.bgStars[Math.floor(skyHash(i*5+4,seed)*pal.bgStars.length)]
-  const size=inMilkyBand?1.0:(q>.90?1.6:q>.58?1.15:1.0)
+  const size=q>.94?2.3:q>.80?1.75:q>.48?1.35:1.1
   const depth=.03+skyHash(i*7+1,seed)*.09
-  const driftX=-(0.45+depth*7.2)-(skyHash(i*9+2,seed)-.5)*.32
-  const driftY=(skyHash(i*9+5,seed)-.5)*.20
+  // Lively 3-layer deep-space parallax drift (far 7-13 px/s, mid 16-27 px/s, near 30-45 px/s)
+  const driftX=-(6+Math.pow((depth-.03)/.09,1.25)*38)-(skyHash(i*9+2,seed)*2.2)
+  const driftY=1.0+((depth-.03)/.09)*5.2+(skyHash(i*9+5,seed)-.5)*1.4
   stars.push({
    x:sx,y:sy,size,color,depth,driftX,driftY,
    phase:skyHash(i*5+5,seed)*Math.PI*2,
-   alpha:inMilkyBand?(.14+skyHash(i*7+3,seed)*.34):(.22+skyHash(i*7+3,seed)*.62)
+   twinkleSpeed:1.1+skyHash(i*13+4,seed)*1.6,
+   alpha:inMilkyBand?(.34+skyHash(i*7+3,seed)*.62):(.38+skyHash(i*7+3,seed)*.60)
   })
  }
+
+ // 1b. Open micro-star clusters (Pleiades-like sparkling jewel knots cruising smoothly in mid-depth)
+ if(hero){
+  const clusters=[[.18,.70,11],[.54,.19,10],[.88,.54,10],[.65,.77,9]]
+  for(let ci=0;ci<clusters.length;ci++){
+   const [cxF,cyF,n]=clusters[ci]
+   const cx=width*cxF,cy=skyHeight*cyF
+   const cSpeed=-(13+ci*3.5)
+   for(let j=0;j<n;j++){
+    const ang=skyHash(ci*97+j*13+1,seed)*Math.PI*2
+    const rad=(4+skyHash(ci*97+j*13+2,seed)*30)*(j===0?.2:1)
+    stars.push({
+     x:cx+Math.cos(ang)*rad,
+     y:Math.max(10,Math.min(skyHeight-10,cy+Math.sin(ang)*rad*.75)),
+     size:j<2?2.1:1.35,
+     color:pal.bgStars[j%3],
+     depth:.06,
+     driftX:cSpeed,
+     driftY:2.2,
+     phase:skyHash(ci*97+j*13+5,seed)*Math.PI*2,
+     twinkleSpeed:1.45+skyHash(ci*97+j*13+6,seed)*1.1,
+     alpha:.64+skyHash(ci*97+j*13+7,seed)*.36
+    })
+   }
+  }
+ }
+
+ // 1c. Hero first-magnitude beacon stars with razor-sharp 4-point diffraction crosshairs cruising in mid-parallax
+ const beacons=[]
+ const beaconCount=hero?Math.round((themeKey==='dawn'?22:42)*Math.max(.68,Math.min(1.4,density))):0
+ for(let b=0;b<beaconCount;b++){
+  const bx=skyHash(b*29+3,seed+71)*width
+  const by=14+skyHash(b*29+7,seed+71)*(skyHeight-30)
+  const mag=skyHash(b*29+11,seed+71)
+  beacons.push({
+   x:bx,y:by,
+   r:1.25+mag*.85,
+   spikeLen:7+mag*10,
+   haloR:8+mag*7.5,
+   color:pal.bgStars[Math.floor(skyHash(b*29+13,seed+71)*4)],
+   phase:skyHash(b*29+17,seed+71)*Math.PI*2,
+   speed:1.25+skyHash(b*29+19,seed+71)*1.4,
+   driftX:-(13+mag*15),
+   driftY:1.8+mag*2.4
+  })
+ }
+
+ // 1d. Diagonal Milky Way nebula depth washes (ultra-subtle optical sheen, preserving pure OLED black corners)
+ const milkyBands=hero?[
+  {x:.14,y:.80,rx:.24,ry:.16,c:0},
+  {x:.36,y:.64,rx:.26,ry:.17,c:2},
+  {x:.56,y:.48,rx:.28,ry:.18,c:0},
+  {x:.74,y:.33,rx:.26,ry:.17,c:1},
+  {x:.86,y:.20,rx:.20,ry:.15,c:0}
+ ]:[]
+
+ // 1e. Lively waterline 01 binary breach wake + ephemeral pointer/click trail (strictly clear of constellations)
+ const binaryMist=opts.binaryMist?createBinaryMist(width,height,horizonY,themeKey,pal,seed):null
 
  const catalog=typeof CONSTELLATIONS_88!=='undefined'&&CONSTELLATIONS_88.length?CONSTELLATIONS_88:[]
  const dailyCon=opts.dailyConstellation||catalog[0]||null
@@ -416,21 +530,23 @@ function createSkyScene(width,height,theme,opts={}){
  let transition=null
  let thinkEase=0,workTime=0,lastTime=null
 
- // Spacious, uncrowded sky layout:
- //   - 1 primary daily centerpiece in the open right-center vault (synced 1:1 with inscription)
- //   - 1-2 clean daily-refreshed Tier 2 Zodiac companions (crisp & prominent, well spaced)
- //   - 1-2 quiet distant Tier 1 deep-sky whispers on the outer margins (leaving 80%+ open breathing sky!)
- const focalCx=Math.round(width*(width>980?.75:.71))
- const focalCy=Math.round(skyHeight*.48)
- const focalBox=Math.round(Math.min(width*.23,skyHeight*.38))
+ // Rich multi-depth celestial vault layout:
+ //   - 1 commanding Hero Focal Constellation in the open right-center foreground
+ //   - 3 Tier 2 Zodiac Constellations cruising continuously across mid-depth parallax lanes
+ //   - 3 Tier 1 Deep-Sky Constellations drifting serenely across distant background lanes
+ const focalCx=Math.round(width*(width>980?.73:.69))
+ const focalCy=Math.round(skyHeight*.47)
+ const focalBox=Math.round(Math.min(width*.27,skyHeight*.43))
 
  const tier2Slots=[
-  {cx:Math.round(width*.42),cy:Math.round(skyHeight*.68),size:Math.round(Math.min(width*.165,skyHeight*.25)),minW:860},
-  {cx:Math.round(width*.70),cy:Math.round(skyHeight*.19),size:Math.round(Math.min(width*.145,skyHeight*.22)),minW:1080}
+  {cx:Math.round(width*.38),cy:Math.round(skyHeight*.68),size:Math.round(Math.min(width*.185,skyHeight*.28)),minW:760},
+  {cx:Math.round(width*.66),cy:Math.round(skyHeight*.19),size:Math.round(Math.min(width*.165,skyHeight*.24)),minW:960},
+  {cx:Math.round(width*.94),cy:Math.round(skyHeight*.32),size:Math.round(Math.min(width*.160,skyHeight*.24)),minW:1080}
  ]
  const tier1Slots=[
-  {cx:Math.round(width*.09),cy:Math.round(skyHeight*.42),size:Math.round(Math.min(width*.115,skyHeight*.19)),minW:880},
-  {cx:Math.round(width*.91),cy:Math.round(skyHeight*.68),size:Math.round(Math.min(width*.105,skyHeight*.17)),minW:1120}
+  {cx:Math.round(width*.12),cy:Math.round(skyHeight*.46),size:Math.round(Math.min(width*.135,skyHeight*.21)),minW:760},
+  {cx:Math.round(width*.52),cy:Math.round(skyHeight*.74),size:Math.round(Math.min(width*.130,skyHeight*.20)),minW:920},
+  {cx:Math.round(width*.90),cy:Math.round(skyHeight*.66),size:Math.round(Math.min(width*.125,skyHeight*.19)),minW:1080}
  ]
 
  function buildPermanentNodes(){
@@ -452,24 +568,34 @@ function createSkyScene(width,height,theme,opts={}){
    nodes.push(projectTierConstellation(focalCon,focalTier,focalCx,focalCy,focalBox,11,true))
   }
 
-  // 2. Daily-refreshed Zodiac 12 background companions (1-2 clean prominent anchors, never cluttered)
-  const t2List=(roster?.tier2||catalog.filter(c=>c.zodiac).slice(0,2)).filter(c=>c&&!used.has(c.id))
+  // 2. Daily-refreshed Zodiac 12 mid-depth cruising companions (up to 3 across parallax lanes)
+  const t2Pool=[...(roster?.tier2||[]),...catalog.filter(c=>c.zodiac)]
+  const t2List=[]
+  for(const c of t2Pool){
+   if(!c||used.has(c.id))continue
+   used.add(c.id)
+   t2List.push(c)
+   if(t2List.length>=tier2Slots.length)break
+  }
   for(let i=0;i<tier2Slots.length&&i<t2List.length;i++){
    const slot=tier2Slots[i]
    if(slot.minW&&width<slot.minW)continue
-   const c=t2List[i]
-   used.add(c.id)
-   nodes.push(projectTierConstellation(c,2,slot.cx,slot.cy,slot.size,31+i*7,false))
+   nodes.push(projectTierConstellation(t2List[i],2,slot.cx,slot.cy,slot.size,31+i*7,false))
   }
 
-  // 3. Quiet distant Tier 1 deep-sky accents (1-2 delicate silhouettes in outer margins)
-  const t1List=(roster?.tier1||catalog.filter(c=>!c.zodiac).slice(0,2)).filter(c=>c&&!used.has(c.id))
+  // 3. Distant Tier 1 deep-sky companions (up to 3 cruising across background vault)
+  const t1Pool=[...(roster?.tier1||[]),...catalog.filter(c=>!c.zodiac)]
+  const t1List=[]
+  for(const c of t1Pool){
+   if(!c||used.has(c.id))continue
+   used.add(c.id)
+   t1List.push(c)
+   if(t1List.length>=tier1Slots.length)break
+  }
   for(let i=0;i<tier1Slots.length&&i<t1List.length;i++){
    const slot=tier1Slots[i]
    if(slot.minW&&width<slot.minW)continue
-   const c=t1List[i]
-   used.add(c.id)
-   nodes.push(projectTierConstellation(c,1,slot.cx,slot.cy,slot.size,71+i*11,false))
+   nodes.push(projectTierConstellation(t1List[i],1,slot.cx,slot.cy,slot.size,71+i*11,false))
   }
   return nodes
  }
@@ -481,107 +607,174 @@ function createSkyScene(width,height,theme,opts={}){
   if(node.glow>0)node.glow=Math.max(0,node.glow-dt*.55)
   const spec=pal.tiers[node.tier]||pal.tiers[1]
 
-  const breathWave=Math.sin((time+workTime*.18)*Math.PI*2/spec.breathPeriod+node.phase)
-  const breath=1+breathWave*(spec.breathAmp*(1+thinkAmt*.22))
-  const glowBoost=1+node.glow*.55+(node.isFeatured?thinkAmt*.22:0)
-  // True foreground/background visual depth: today's focal constellation ALWAYS commands the canvas,
-  // while companion constellations recede cleanly into distant depth (never overshadowing today's star).
-  const depthVis=node.isFeatured?1:(node.tier>=2?.44:.30)
-  const effVis=visibility*depthVis
+  const breathWave=Math.sin((time+workTime*.24)*Math.PI*2/Math.max(4.2,spec.breathPeriod*.82)+node.phase)
+  const breath=1+breathWave*(spec.breathAmp*(1.15+thinkAmt*.22))
+  const glowBoost=1+node.glow*.6+(node.isFeatured?thinkAmt*.24:0)
+  const pose=constellationFloat(node,time,width)
+  const curCx=node.cx+pose.x,curCy=node.cy+pose.y-shift
+  const inStack=hero&&!node.isFeatured&&curCx<Math.min(width*.48,430)&&curCy<Math.min(skyHeight*.54,390)
+  // Foreground Hero Focal Constellation commands the vault; cruising companions stay richly legible with parallax depth
+  const depthVis=(node.isFeatured?1.08:(node.tier>=2?.68:.48))*(inStack?.42:1)*(pose.edgeFade??1)
+  const effVis=Math.min(1.18,visibility*depthVis)
+  if(effVis<=.015)return
   const focalBoost=node.isFeatured&&node.tier===1
 
-  const pose=constellationFloat(node,time)
   const poseCos=Math.cos(pose.angle),poseSin=Math.sin(pose.angle)
   const place=(px,py)=>{
    const dx=px-node.cx,dy=py-node.cy
    return [node.cx+dx*poseCos-dy*poseSin+pose.x,node.cy+dx*poseSin+dy*poseCos-shift+pose.y]
   }
 
-  // 1. Crisp 1px micro-stardust flecks (sparse & clean, never cloudy)
-  for(let i=0;i<node.dust.length;i++){
-   const d=node.dust[i]
-   const [dx,dy]=place(d.x+Math.sin(time*.22+d.phase)*d.drift,d.y+Math.cos(time*.18+d.phase)*(d.drift*.6))
-   if(dy<6||dy>skyHeight-6)continue
-   const tw=.52+.48*Math.sin(time*.9+workTime*.35+d.phase)
-   ctx.fillStyle=spec.dust[d.colorIdx%spec.dust.length]
-   ctx.globalAlpha=Math.min(1,tw*breath*alphaScale*effVis*Math.min(1,starProg*1.4))
-   ctx.fillRect(Math.round(dx),Math.round(dy),1,1)
+  // 0. Sculpted Constellation Nebula Silhouette (elevates constellations from bare sticks into luminous celestial bodies)
+  if(node.nebula?.length&&(node.isFeatured||node.tier>=2)&&typeof ctx.createRadialGradient==='function'){
+   const nebColor=node.tier===3
+    ?(spec.haloOuter||spec.haloInner)
+    :(themeKey==='dawn'?'rgba(164,154,132,0.12)':'rgba(176,204,248,0.10)')
+   const nebAlpha=(node.isFeatured?.62:.34)*breath*alphaScale*Math.min(1,effVis)*Math.min(1,starProg*1.5)
+   for(let i=0;i<node.nebula.length;i++){
+    const lb=node.nebula[i]
+    const [lx,ly]=place(lb.x,lb.y)
+    drawOpticalSheen(ctx,lx,ly,lb.r*(.95+.08*breathWave),nebColor,nebAlpha*(i===0?.72:.46))
+   }
   }
 
-  // 2. Crisp hairline gradually fading edges (clean gap around star pinpoints)
+  // 1. Rich Micro-Stardust Veil hugging the constellation silhouette
+  for(let i=0;i<node.dust.length;i++){
+   const d=node.dust[i]
+   const [dx,dy]=place(d.x+Math.sin(time*.42+d.phase)*d.drift,d.y+Math.cos(time*.34+d.phase)*(d.drift*.65))
+   if(dy<6||dy>skyHeight-6||dx<2||dx>width-2)continue
+   const tw=.48+.52*Math.sin(time*1.35+workTime*.4+d.phase)
+   ctx.fillStyle=spec.dust[d.colorIdx%spec.dust.length]
+   ctx.globalAlpha=Math.min(1,tw*breath*alphaScale*effVis*Math.min(1,starProg*1.4))
+   ctx.fillRect(Math.round(dx),Math.round(dy),d.size||1,d.size||1)
+  }
+
+  // 2a. Delicate Astronomical Triangulation Survey Chords (intricate star-atlas filigree behind primary figure)
+  if(edgeProg>.25&&node.subEdges?.length&&typeof ctx.beginPath==='function'&&typeof ctx.moveTo==='function'){
+   const prevAlpha=ctx.globalAlpha
+   ctx.save?.()
+   ctx.setLineDash?.([2,4.5])
+   ctx.strokeStyle=spec.lineEnd
+   ctx.lineWidth=node.isFeatured?.62:.48
+   ctx.globalAlpha=Math.min(.42,(node.isFeatured?.30:.18)*breath*alphaScale*effVis*Math.min(1,(edgeProg-.25)/.75))
+   ctx.beginPath()
+   for(let si=0;si<node.subEdges.length;si++){
+    const [a,b]=node.subEdges[si]
+    const pa=node.pts[a],pb=node.pts[b]
+    if(!pa||!pb)continue
+    const [x1,y1]=place(pa.x,pa.y)
+    const [x2,y2]=place(pb.x,pb.y)
+    if((y1<4&&y2<4)||(y1>skyHeight-4&&y2>skyHeight-4))continue
+    ctx.moveTo(x1,y1)
+    ctx.lineTo(x2,y2)
+   }
+   ctx.stroke()
+   ctx.setLineDash?.([])
+   ctx.restore?.()
+   ctx.globalAlpha=prevAlpha
+  }
+
+  // 2b. Dual-Pass Luminous Primary Star-Lines + Flowing Energy Pulses
   if(edgeProg>0&&node.edges.length){
    const totalEdges=node.edges.length
-   const gap=node.tier===3?5.5:node.tier===2?4.5:(focalBoost?4.0:3.2)
-   const edgeW=(focalBoost?.84:spec.lineW)+(node.isFeatured?thinkAmt*.15:0)
-   const edgeAlpha=Math.min(1,breath*glowBoost*alphaScale*effVis*(focalBoost?1.35:1))
+   const gap=node.isFeatured?5.5:(node.tier>=2?4.5:3.5)
+   const edgeW=(node.isFeatured?1.28:(focalBoost?.95:spec.lineW*1.12))+(node.isFeatured?thinkAmt*.18:0)
+   const edgeAlpha=Math.min(1,breath*glowBoost*alphaScale*effVis*(node.isFeatured?1.22:1.05))
    for(let ei=0;ei<totalEdges;ei++){
     const [a,b]=node.edges[ei]
     const pa=node.pts[a],pb=node.pts[b]
     if(!pa||!pb)continue
-    const ep=Math.max(0,Math.min(1,edgeProg*totalEdges-ei*.7))
+    const ep=Math.max(0,Math.min(1,edgeProg*totalEdges-ei*.65))
     if(ep<=0)continue
     const [x1,y1]=place(pa.x,pa.y)
     const [x2,y2]=place(pb.x,pb.y)
     if(y1<4&&y2<4)continue
     if(y1>skyHeight-4&&y2>skyHeight-4)continue
+    // Luminous atmospheric under-glow stroke on featured & Tier 2/3 primary edges
+    if((node.isFeatured||node.tier>=2)&&typeof ctx.beginPath==='function'){
+     drawFadingEdge(ctx,x1,y1,x2,y2,edgeW*3.2,spec.haloInner||spec.lineEnd,spec.lineMid,gap,edgeAlpha*(node.isFeatured?.34:.18),ep)
+    }
     drawFadingEdge(ctx,x1,y1,x2,y2,edgeW,spec.lineEnd,spec.lineMid,gap,edgeAlpha,ep)
    }
-   // Calm starlight pulse bead tracing the focal constellation's edges on Tier 3 OR during Agent thinking state
-   const pulseAlpha=node.tier===3?1:(node.isFeatured&&thinkAmt>.04?thinkAmt*.82:0)
-   if(pulseAlpha>.02&&edgeProg>=.96&&time>0){
-    const cyc=(time*.18+workTime*.12)%totalEdges
-    const ei=Math.floor(cyc)
-    const frac=cyc-ei
-    const [ea,eb]=node.edges[ei]
-    const pa=node.pts[ea],pb=node.pts[eb]
-    if(pa&&pb){
-     const [bx,by]=place(pa.x+(pb.x-pa.x)*frac,pa.y+(pb.y-pa.y)*frac)
-     if(by>8&&by<skyHeight-8){
-      const light=pulseAlpha*alphaScale*effVis
-      drawOpticalSheen(ctx,bx,by,5.5+thinkAmt*5,spec.haloOuter||spec.haloInner,.58*light)
-      drawStarCore(ctx,bx,by,1.2+thinkAmt*.4,spec.alphaCore,.84*light)
+   // Continuous luminous starlight pulses tracing the constellation's lines (always alive on Hero & gently on Tier 2)
+   const pulseStreams=node.isFeatured?2:(node.tier>=2?1:0)
+   if(pulseStreams>0&&edgeProg>=.90&&time>0){
+    const pulseBase=(node.isFeatured?.92:.46)+thinkAmt*.22
+    for(let ps=0;ps<pulseStreams;ps++){
+     const cyc=(time*(node.isFeatured?.55:.34)+workTime*.18+ps*(totalEdges/pulseStreams)+node.phase)%totalEdges
+     const ei=Math.floor(cyc)
+     const frac=cyc-ei
+     const [ea,eb]=node.edges[ei]
+     const pa=node.pts[ea],pb=node.pts[eb]
+     if(pa&&pb){
+      const [bx,by]=place(pa.x+(pb.x-pa.x)*frac,pa.y+(pb.y-pa.y)*frac)
+      if(by>8&&by<skyHeight-8&&bx>4&&bx<width-4){
+       const light=Math.min(1,pulseBase*alphaScale*effVis)
+       drawOpticalSheen(ctx,bx,by,(node.isFeatured?8.5:5.5)+thinkAmt*4,spec.haloOuter||spec.haloInner,.68*light)
+       drawStarCore(ctx,bx,by,(node.isFeatured?1.65:1.15)+thinkAmt*.35,spec.alphaCore,.92*light)
+      }
      }
     }
    }
   }
 
-  // 3. Pinpoint Stars — optical sheen & needle diffraction spikes ONLY on primary alpha (and subtly beta),
-  //    keeping all other stars ultra-clean sharp pinpoints with ZERO blurry blobs!
+  // 3. Jewel-Grade Multi-Magnitude Star Nodes + Precision Astrolabe Corner Ticks on Hero Alpha
   const totalStars=node.pts.length
   for(let i=0;i<totalStars;i++){
-   const sp=Math.max(0,Math.min(1,starProg*totalStars-i*.55))
+   const sp=Math.max(0,Math.min(1,starProg*totalStars-i*.5))
    if(sp<=0)continue
    const pt=node.pts[i]
    const [sx,sy]=place(pt.x,pt.y)
-   if(sy<6||sy>skyHeight-6)continue
+   if(sy<6||sy>skyHeight-6||sx<2||sx>width-2)continue
    const isAlpha=i===node.alpha
    const isBeta=i===node.beta
-   const starTw=.86+.14*Math.sin(time*1.1+workTime*.3+pt.phase)
-   const starAlpha=Math.min(1,starTw*breath*glowBoost*alphaScale*effVis*sp*(focalBoost?1.18:1))
-   const baseR=isAlpha?spec.alphaR:(spec.starMin+(spec.starMax-spec.starMin)*pt.mag)
+   const starTw=.82+.18*Math.sin(time*1.55+workTime*.35+pt.phase)
+   const starAlpha=Math.min(1,starTw*breath*glowBoost*alphaScale*effVis*sp*(node.isFeatured?1.2:1))
+   const baseR=isAlpha?spec.alphaR*(node.isFeatured?1.18:1):(spec.starMin+(spec.starMax-spec.starMin)*pt.mag)*(node.isFeatured?1.12:1)
    const r=focalBoost?baseR*1.16:baseR
 
-   // Exponential air-sheen ONLY on Alpha star (and subtle faint trace on Beta for Tier 3)
    if(isAlpha){
     if(spec.outerHaloR>0){
-     drawOpticalSheen(ctx,sx,sy,spec.outerHaloR*(0.94+0.12*breathWave),spec.haloOuter,starAlpha)
+     drawOpticalSheen(ctx,sx,sy,spec.outerHaloR*(node.isFeatured?1.22:1)*(0.94+0.12*breathWave),spec.haloOuter,starAlpha)
     }
     if(spec.haloR>0){
-     drawOpticalSheen(ctx,sx,sy,(focalBoost?8.5:spec.haloR)*(0.95+0.10*breathWave),spec.haloInner,starAlpha)
+     drawOpticalSheen(ctx,sx,sy,(focalBoost?11:spec.haloR*(node.isFeatured?1.28:1))*(0.95+0.10*breathWave),spec.haloInner,starAlpha)
     }
-    const baseSpike=focalBoost?10.5:(node.isFeatured?spec.spikeLen*1.08:spec.spikeLen*.78)
-    drawNeedleSpikes(ctx,sx,sy,baseSpike*(0.94+0.12*breathWave+node.glow*.22+thinkAmt*.14),spec.spike,starAlpha,node.isFeatured?spec.secSpikeLen:0,spec.subSpike)
-   }else if(isBeta&&node.tier>=2&&node.isFeatured){
-    if(node.tier===3&&spec.haloR>0){
-     drawOpticalSheen(ctx,sx,sy,spec.haloR*.65,spec.haloInner,starAlpha*.68)
+    const baseSpike=focalBoost?15:(node.isFeatured?Math.max(18,spec.spikeLen*1.26):spec.spikeLen*.92)
+    drawNeedleSpikes(ctx,sx,sy,baseSpike*(0.94+0.12*breathWave+node.glow*.22+thinkAmt*.14),spec.spike,starAlpha,node.isFeatured?Math.max(8,spec.secSpikeLen*1.12):spec.secSpikeLen*.6,spec.subSpike||spec.spike)
+    // Open watchmaker quadrant reticle brackets slowly rotating around Hero Alpha star (zero closed rings)
+    if(node.isFeatured&&typeof ctx.beginPath==='function'&&typeof ctx.arc==='function'){
+     const rr=13.5+breathWave*1.2
+     const rot=time*.22+node.phase
+     const prevA=ctx.globalAlpha
+     ctx.strokeStyle=spec.subSpike||spec.spike
+     ctx.lineWidth=.72
+     ctx.globalAlpha=Math.min(.62,starAlpha*.46)
+     for(let q=0;q<4;q++){
+      const a0=rot+q*(Math.PI/2)-.24
+      ctx.beginPath()
+      ctx.arc(sx,sy,rr,a0,a0+.48)
+      ctx.stroke()
+     }
+     ctx.globalAlpha=prevA
     }
-    drawNeedleSpikes(ctx,sx,sy,spec.spikeLen*(node.tier===3?.52:.44),spec.spike,starAlpha*.76,node.tier===3?spec.secSpikeLen*.42:0,spec.subSpike)
+   }else if(isBeta&&(node.isFeatured||node.tier>=2)){
+    if(spec.haloR>0){
+     drawOpticalSheen(ctx,sx,sy,spec.haloR*(node.isFeatured?.82:.55),spec.haloInner,starAlpha*.74)
+    }
+    drawNeedleSpikes(ctx,sx,sy,Math.max(10,spec.spikeLen*(node.isFeatured?.68:.48)),spec.spike,starAlpha*.84,node.isFeatured?Math.max(4.5,spec.secSpikeLen*.52):0,spec.subSpike)
+   }else if(node.isFeatured&&pt.mag>=.42){
+    // Give every major star on the Hero Constellation a crisp mini diamond crosshair instead of plain flat dots
+    drawOpticalSheen(ctx,sx,sy,5.5,spec.haloInner,starAlpha*.48)
+    drawNeedleSpikes(ctx,sx,sy,5.2+pt.mag*4.5,spec.spike,starAlpha*.62)
+   }else if(node.tier>=2&&pt.mag>=.62){
+    drawNeedleSpikes(ctx,sx,sy,4.2+pt.mag*3.0,spec.spike,starAlpha*.48)
    }
 
    drawStarCore(ctx,sx,sy,r,isAlpha?spec.alphaCore:spec.core,starAlpha)
   }
 
-  // 4. Clean understated bilingual caption well below constellation footprint
+  // 4. Clean bilingual astronomical caption gliding smoothly with the constellation
   if(showCaption&&showLabels&&typeof ctx.fillText==='function'){
    let maxY=node.cy-shift+pose.y,minX=node.cx+pose.x,maxX=node.cx+pose.x
    for(const pt of node.pts){
@@ -591,18 +784,17 @@ function createSkyScene(width,height,theme,opts={}){
     if(px>maxX)maxX=px
    }
    const cxLabel=Math.max(56,Math.min(width-56,(minX+maxX)/2))
-   const ly=maxY+(node.tier===3?18:15)
+   const ly=maxY+(node.tier===3?20:17)
    if(ly>24&&ly<skyHeight-12){
     ctx.fillStyle=spec.label
-    // Keep tiny captions above the estimated WCAG AA contrast floor without turning them into UI chrome.
     ctx.globalAlpha=Math.min(1,(.96+node.glow*.2)*alphaScale*visibility*Math.min(1,starProg*2))
     ctx.font=node.tier===3
-     ?'500 10px Cinzel, Georgia, serif'
+     ?'500 10.5px Cinzel, Georgia, serif'
      :node.tier===2
-     ?'500 9.5px Cinzel, Georgia, serif'
-     :'400 9px Cinzel, Georgia, serif'
+     ?'500 10px Cinzel, Georgia, serif'
+     :'400 9.5px Cinzel, Georgia, serif'
     ctx.textAlign='center'
-    const label=node.tier>=2||node.isFeatured
+    const label=(lang!=='en'&&(node.tier>=2||node.isFeatured))
      ?`${node.en.toUpperCase()} · ${node.zh}`
      :node.en.toUpperCase()
     ctx.fillText(label,Math.round(cxLabel),Math.round(ly))
@@ -660,6 +852,12 @@ function createSkyScene(width,height,theme,opts={}){
    }
    if(!hit&&permanentNodes[0])permanentNodes[0].glow=1
   },
+  setPointer(pt){
+   if(binaryMist)binaryMist.setPointer(pt)
+  },
+  addBinarySplash(cx,cy,time){
+   if(binaryMist)binaryMist.splash(cx,cy,time)
+  },
   draw(ctx,time,dt,shots,bursts,scrollY=0,isStatic=false,agentMood='idle'){
    const px=SKY_PX
    const targetThink=agentMood==='thinking'||agentMood==='reading'||agentMood==='searching'||agentMood==='coding'?1:0
@@ -678,16 +876,47 @@ function createSkyScene(width,height,theme,opts={}){
    }
    const wrapX=x=>(((x%width)+width)%width)
 
-   // 1. Living Ambient Starfield (quiet stratified westward celestial flow)
-   const starAlphaBase=(themeKey==='dawn'?.58:.90)*chatScale*(1+thinkEase*.12)
+   // 0. Subtle Diagonal Milky Way Nebula Depth Washes (optical radial sheen, zero flat discs)
+   if(milkyBands.length&&typeof ctx.createRadialGradient==='function'){
+    const mwAlpha=chatScale*(1+thinkEase*.18)
+    for(let i=0;i<milkyBands.length;i++){
+     const b=milkyBands[i]
+     const breath=isStatic?1:(.92+.08*Math.sin(time*.35+i*1.4))
+     drawOpticalSheen(ctx,b.x*width,b.y*skyHeight,Math.max(width*b.rx,skyHeight*b.ry),pal.milkyGlow[b.c%pal.milkyGlow.length],mwAlpha*breath)
+    }
+   }
+
+   // 1. Lush Stratified Deep-Space Starfield (Milky Way river + vault + open clusters)
+   const starAlphaBase=(themeKey==='dawn'?.86:1.0)*chatScale*(1+thinkEase*.12)
    for(let i=0;i<stars.length;i++){
     const s=stars[i]
-    const twinkle=isStatic?1:(.62+.38*Math.sin(time*1.05+workTime*.25+s.phase))
-    ctx.globalAlpha=starAlphaBase*s.alpha*twinkle
-    ctx.fillStyle=s.color
+    const twinkle=isStatic?1:(.58+.42*Math.sin(time*(s.twinkleSpeed||1.05)+workTime*.25+s.phase))
     const sx=wrapX(s.x+flowTime*s.driftX)
     const sy=wrapY(s.y+flowTime*s.driftY-(hero?0:scrollY*s.depth))
+    ctx.globalAlpha=Math.min(1,starAlphaBase*s.alpha*twinkle)
+    ctx.fillStyle=s.color
     ctx.fillRect(Math.round(sx),Math.round(sy),s.size,s.size)
+   }
+
+   // 1b. Hero First-Magnitude Beacon Stars (razor 4-point diffraction spikes cruising smoothly across the sky)
+   if(beacons.length&&typeof ctx.beginPath==='function'&&typeof ctx.arc==='function'){
+    const bAlphaBase=(themeKey==='dawn'?.82:.96)*chatScale*(1+thinkEase*.16)
+    for(let i=0;i<beacons.length;i++){
+     const b=beacons[i]
+     const tw=isStatic?1:(.58+.42*Math.sin(time*b.speed+workTime*.35+b.phase))
+     const bx=wrapX(b.x+flowTime*b.driftX)
+     const by=wrapY(b.y+flowTime*b.driftY)
+     const inStack=hero&&bx<Math.min(width*.46,415)&&by<Math.min(skyHeight*.52,375)
+     const a=Math.min(1,bAlphaBase*tw*(inStack?.25:1))
+     drawOpticalSheen(ctx,bx,by,b.haloR*(.92+.14*tw),pal.beaconHalo,a*.75)
+     drawNeedleSpikes(ctx,bx,by,b.spikeLen*(.88+.20*tw),pal.beaconSpike,a*.84)
+     drawStarCore(ctx,bx,by,b.r,b.color,a)
+    }
+   }
+
+   // 1c. Dynamic Waterline 01 Binary Surf-Wake & Ephemeral Motion Trails (never overlapping upper constellations)
+   if(binaryMist){
+    binaryMist.draw(ctx,time,isStatic,thinkEase,chatScale)
    }
 
    // 2. Crisp 3-Tier Constellation Vault (Tier 1 -> Tier 2 -> Tier 3 painter's order, airy & zero muddy blobs)
@@ -874,5 +1103,280 @@ function spawnShootingStar(width,height,clickX,clickY){
   vy:speed*Math.sin(angle),
   life:incoming?2.0:1.35,
   born:0
+ }
+}
+
+// =========================================================================
+// Defocused 01 Binary Breach Mist (True Depth-of-Field Bokeh Vapor around Whale Leap)
+// Pre-renders 3 optical blur tiers onto a tiny cached offscreen atlas ONCE per theme/resize
+// for crisp Gaussian defocus at native 60fps with zero per-frame filter overhead.
+// =========================================================================
+function buildBinaryAtlas(pal){
+ if(typeof document==='undefined')return null
+ try{
+  const cell=44,dpr=2
+  const off=document.createElement('canvas')
+  off.width=cell*8*dpr
+  off.height=cell*dpr
+  const g=off.getContext('2d')
+  if(!g)return null
+  g.scale(dpr,dpr)
+  g.textAlign='center'
+  g.textBaseline='middle'
+  // 4 true optical depth-of-field tiers: foreground giant bokeh -> deep bokeh -> soft mid -> crisp spray
+  const specs=[
+   {blur:4.2,font:'500 22px Consolas, TidesPixel, monospace',color:pal.binaryBokeh},
+   {blur:2.4,font:'500 16px Consolas, TidesPixel, monospace',color:pal.binaryBokeh},
+   {blur:1.15,font:'500 12.5px Consolas, TidesPixel, monospace',color:pal.binaryInk},
+   {blur:.3,font:'400 10px Consolas, TidesPixel, monospace',color:pal.binaryAccent}
+  ]
+  for(let tier=0;tier<4;tier++){
+   const sp=specs[tier]
+   g.font=sp.font
+   g.fillStyle=sp.color
+   g.filter=`blur(${sp.blur}px)`
+   for(let bit=0;bit<2;bit++){
+    const idx=tier*2+bit
+    g.fillText(bit===0?'0':'1',idx*cell+cell/2,cell/2)
+   }
+  }
+  g.filter='none'
+  return {canvas:off,cell,dpr}
+ }catch{return null}
+}
+
+function createBinaryMist(width,height,horizonY,themeKey,pal,seed){
+ const atlas=buildBinaryAtlas(pal)
+ const isDawn=themeKey==='dawn'
+ const surfWakes=[]
+ const trails=[]
+ const splashes=[]
+ let lastPt=null,lastTime=0
+
+ // 42 lively binary 0/1 surf-wake droplets strictly hugging the lower ocean horizon (well below constellations!)
+ const seaBand=Math.max(40,height-horizonY)
+ for(let i=0;i<42;i++){
+  const u=skyHash(i*19+1,seed+901)
+  surfWakes.push({
+   x:u*width,
+   y:horizonY-10+skyHash(i*19+3,seed+901)*Math.min(seaBand*.65,54),
+   speed:-(24+skyHash(i*19+5,seed+901)*28),
+   hopAmp:10+skyHash(i*19+6,seed+901)*22,
+   rate:.22+skyHash(i*19+7,seed+901)*.26,
+   phase:skyHash(i*19+8,seed+901),
+   flipRate:1.4+skyHash(i*19+9,seed+901)*1.8,
+   scale:.78+skyHash(i*19+10,seed+901)*.42,
+   alphaBase:.28+skyHash(i*19+11,seed+901)*.38
+  })
+ }
+
+ const stamp=(ctx,bit,tier,x,y,scale,alpha)=>{
+  if(alpha<=.012)return
+  if(atlas&&typeof ctx.drawImage==='function'){
+   const idx=tier*2+(bit?1:0)
+   const sz=atlas.cell*scale
+   ctx.globalAlpha=alpha
+   ctx.drawImage(
+    atlas.canvas,
+    idx*atlas.cell*atlas.dpr,0,atlas.cell*atlas.dpr,atlas.cell*atlas.dpr,
+    Math.round(x-sz/2),Math.round(y-sz/2),sz,sz
+   )
+  }else if(typeof ctx.fillText==='function'){
+   ctx.font=tier===0?'500 18px Consolas, monospace':tier===1?'500 14px Consolas, monospace':tier===2?'500 11.5px Consolas, monospace':'400 10px Consolas, monospace'
+   ctx.textAlign='center'
+   ctx.textBaseline='middle'
+   ctx.fillStyle=tier===3?pal.binaryAccent:(tier===2?pal.binaryInk:pal.binaryBokeh)
+   ctx.globalAlpha=alpha*(tier===0?.45:tier===1?.68:1)
+   ctx.fillText(bit?'1':'0',Math.round(x),Math.round(y))
+   ctx.textAlign='left'
+   ctx.textBaseline='alphabetic'
+  }
+ }
+
+ return {
+  setPointer(pt){
+   if(!pt){lastPt=null;return}
+   const x=pt.x*width,y=pt.y*horizonY
+   // Emit sleek ephemeral defocused 0/1 wake ribbons only while cursor actively moves
+   if(lastPt&&Math.hypot(x-lastPt.x,y-lastPt.y)>18){
+    const dx=x-lastPt.x,dy=y-lastPt.y
+    for(let k=0;k<2;k++){
+     trails.push({
+      x:x+(k-.5)*10,y:y+(k-.5)*8,
+      vx:-dx*.22+(k-.5)*18,vy:-dy*.22-14,
+      born:lastTime,life:.85+k*.25,
+      bit:(trails.length+k)%2,scale:.82+k*.24
+     })
+    }
+    if(trails.length>28)trails.splice(0,trails.length-28)
+    lastPt={x,y}
+   }else if(!lastPt){
+    lastPt={x,y}
+   }
+  },
+  splash(cx,cy,time){
+   for(let i=0;i<14;i++){
+    const ang=-Math.PI*.92+(i/13)*Math.PI*.84+(skyHash(i*7+Math.floor(cx+cy),seed)-.5)*.32
+    const spd=44+skyHash(i*11+Math.floor(time*17),seed)*84
+    splashes.push({
+     x:cx+(skyHash(i*5+2,seed)-.5)*22,
+     y:cy+(skyHash(i*5+3,seed)-.5)*14,
+     vx:Math.cos(ang)*spd,
+     vy:Math.sin(ang)*spd-16,
+     born:time,
+     life:1.35+skyHash(i*13+3,seed)*.55,
+     bit:i%2,
+     softStart:i%2===0,
+     scale:.88+skyHash(i*17+5,seed)*.42
+    })
+   }
+   if(splashes.length>40)splashes.splice(0,splashes.length-40)
+  },
+  draw(ctx,time,isStatic,thinkEase,chatScale){
+   lastTime=time
+   const baseVis=(isDawn?.76:.94)*chatScale*(1+thinkEase*.22)
+
+   // 1. Waterline 01 binary surf-wake skimming & leaping gracefully along the pixel ocean horizon
+   for(let i=0;i<surfWakes.length;i++){
+    const w=surfWakes[i]
+    const age=isStatic?w.phase:((time*w.rate+w.phase)%1)
+    const x=((((w.x+(isStatic?0:time*w.speed))%width)+width)%width)
+    const arcY=Math.sin(age*Math.PI)*w.hopAmp
+    const y=w.y-arcY
+    const env=Math.sin(age*Math.PI)
+    const tier=age<.28?3:(age<.60?2:(age<.84?1:0))
+    const bit=Math.floor((isStatic?0:time*w.flipRate)+w.phase*19)%2
+    const alpha=Math.min(.72,env*w.alphaBase*baseVis*(tier===0?.62:1))
+    stamp(ctx,bit,tier,x,y,w.scale*(.88+age*.34),alpha)
+   }
+
+   // 2. Ephemeral cursor wake 0/1 motion trails (zero clutter at rest)
+   for(let i=trails.length-1;i>=0;i--){
+    const tr=trails[i]
+    const age=(time-tr.born)/tr.life
+    if(age<0||age>=1){trails.splice(i,1);continue}
+    const ease=1-(1-age)*(1-age)
+    const x=tr.x+tr.vx*ease,y=tr.y+tr.vy*ease
+    const tier=age<.25?3:(age<.55?2:(age<.82?1:0))
+    const fade=(1-age)*(1-age)
+    stamp(ctx,tr.bit,tier,x,y,tr.scale*(.85+age*.45),fade*.58*baseVis)
+   }
+
+   // 3. Click binary sea-spray splash dissolving cleanly into defocused bokeh
+   for(let i=splashes.length-1;i>=0;i--){
+    const s=splashes[i]
+    const age=(time-s.born)/s.life
+    if(age<0||age>=1){splashes.splice(i,1);continue}
+    const ease=1-(1-age)*(1-age)
+    const x=s.x+s.vx*ease
+    const y=s.y+s.vy*ease
+    const tier=s.softStart?(age<.40?2:(age<.70?1:0)):(age<.22?3:(age<.50?2:(age<.78?1:0)))
+    const fade=Math.min(1,age/.12)*(1-age)
+    const bit=(s.bit+Math.floor(age*3))%2
+    stamp(ctx,bit,tier,x,y,s.scale*(.88+age*.46),fade*.70*baseVis)
+   }
+   ctx.globalAlpha=1
+  }
+ }
+}
+
+// =========================================================================
+// Celestial Character Ripples Background (adapted from zkforge/dsh-claude-desktop-theme, MIT)
+// =========================================================================
+const RIPPLE_GLYPHS='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ·✦✧'
+const RIPPLE_HEART=[0.808,0.237,-0.047,-0.187,-0.048,-0.046,-0.005,-0.035]
+function rippleSmooth(a,b,v){
+ const t=Math.max(0,Math.min(1,(v-a)/(b-a)))
+ return t*t*(3-2*t)
+}
+function rippleNoise(x,y){
+ const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy
+ const sx=fx*fx*fx*(fx*(fx*6-15)+10),sy=fy*fy*fy*(fy*(fy*6-15)+10)
+ const h=(a,b)=>skyHash(a*374761+b*668265,1337)
+ const top=h(ix,iy)+(h(ix+1,iy)-h(ix,iy))*sx
+ const bot=h(ix,iy+1)+(h(ix+1,iy+1)-h(ix,iy+1))*sx
+ return (top+(bot-top)*sy)*2-1
+}
+function rippleHeartReach(ang){
+ let r=0
+ for(let i=0;i<RIPPLE_HEART.length;i++)r+=RIPPLE_HEART[i]*Math.cos(i*ang)
+ return r
+}
+function createRippleScene(width,height,theme){
+ const themeKey=theme==='dawn'?'dawn':'midnight'
+ const gw=10,gh=16
+ const cols=Math.ceil(width/gw),rows=Math.ceil(height/gh)
+ const cells=[]
+ for(let r=0;r<rows;r++){
+  const y=r*gh+gh*.5
+  const edgeY=rippleSmooth(0,Math.min(90,height*.16),Math.min(y,height-y))
+  for(let c=0;c<cols;c++){
+   const x=c*gw+gw*.5
+   const edgeX=rippleSmooth(0,Math.min(90,width*.14),Math.min(x,width-x))
+   // Keep the left hero stats & inscription stack comfortably legible while ripples shimmer freely elsewhere.
+   const inStackX=1-rippleSmooth(width*.52,width*.66,x)
+   const inStackY=1-rippleSmooth(height*.58,height*.74,y)
+   const stackQuiet=1-inStackX*inStackY*.76
+   const grain=skyHash(c*19+r*997,409)
+   cells.push({c,r,x,y,grain,edge:edgeX*edgeY*stackQuiet})
+  }
+ }
+ const impulses=[]
+ const scale=Math.max(320,Math.min(width,height,900))
+ const ink=themeKey==='dawn'?'#6a7280':'#cbd7ea'
+ const accent=themeKey==='dawn'?'#a8884f':'#eef4ff'
+
+ return {
+  addImpulse(nx,ny,time){
+   impulses.push({x:nx*width,y:ny*height,born:time,heart:skyHash(Math.floor(nx*997+ny*311+time*13),31)<.45})
+   if(impulses.length>8)impulses.shift()
+  },
+  draw(ctx,time,isStatic,chatScale=1){
+   const t=isStatic?2.4:time*.45
+   ctx.font='11px Consolas, TidesPixel, monospace'
+   ctx.textAlign='center'
+   ctx.textBaseline='middle'
+   for(let i=impulses.length-1;i>=0;i--){
+    if(time-impulses[i].born>2.8)impulses.splice(i,1)
+   }
+   for(let i=0;i<cells.length;i++){
+    const cell=cells[i]
+    if(cell.edge<.02)continue
+    const nx=cell.x/scale,ny=cell.y/scale
+    const u=nx+.24*rippleNoise(nx*2+t*.08,ny*2-t*.10)
+    const v=ny+.22*rippleNoise(nx*2.2+19-t*.09,ny*2+t*.07)
+    const dA=Math.hypot((u-.2)*.86,v-.62)
+    const dB=Math.hypot(u-1.08,(v+.16)*.8)
+    const fA=Math.sin(dA*9.2-t*2.0)
+    const fB=Math.sin(dB*7.8-t*1.5)
+    const crest=rippleSmooth(.62,.96,fA*.62+fB*.45)
+    const dash=rippleSmooth(.10,.45,rippleNoise(u*7.5-t*.12,v*7.5+t*.08))
+    let light=crest*dash*.42
+    let clickGlow=0
+    for(let k=0;k<impulses.length;k++){
+     const imp=impulses[k]
+     const age=(time-imp.born)/2.8
+     if(age<0||age>=1)continue
+     const dx=(cell.x-imp.x)/scale,dy=(cell.y-imp.y)/scale
+     const rad=age*1.18,thick=.032+age*.03
+     let dist=Math.hypot(dx,dy)
+     if(imp.heart&&dist>.001)dist=dist/Math.max(.45,rippleHeartReach(Math.atan2(dx,-dy)))
+     const f=(dist-rad)/thick
+     if(Math.abs(f)<3.5){
+      const fade=rippleSmooth(0,.06,age)*(1-rippleSmooth(.42,1,age))
+      clickGlow+=Math.exp(-f*f)*fade*.72
+     }
+    }
+    const total=light*(1-Math.min(1,clickGlow*2))+clickGlow
+    const alpha=Math.min(.68,(.016+cell.grain*.014)+total*1.35*(.5+.5*cell.grain))*cell.edge*chatScale
+    if(alpha<.022)continue
+    const tick=isStatic?0:Math.floor((time*1000)/(340+cell.grain*420)+cell.grain*17)
+    const gIdx=Math.floor(skyHash(cell.c+tick*1013,cell.r)*RIPPLE_GLYPHS.length)
+    ctx.fillStyle=clickGlow>.18?accent:ink
+    ctx.globalAlpha=alpha
+    ctx.fillText(RIPPLE_GLYPHS[gIdx],cell.x,cell.y)
+   }
+   ctx.globalAlpha=1
+  }
  }
 }

@@ -1,7 +1,7 @@
 {
   "name": "dsh-pixel-tides",
-  "version": "2.2.0",
-  "description": "Pixel astronomy theme plugin for DeepSeek Harness: Pure Black OLED & Pure White Minimalist themes, daily rotating 3-tier 88-constellation catalog and tour, Western-themed scoring with transparent breakdown, bilingual inscriptions, accessibility improvements, and interactive pixel whale.",
+  "version": "2.3.0",
+  "description": "Pixel astronomy theme plugin for DeepSeek Harness: Nocturne Tide (Pure Black OLED) & Alabaster Dawn (Pure White Minimalist) themes, bilingual ZH/EN UI, 3-tier 88-constellation starfield with native sci-fi whale & waterline binary wake, pixel-matrix effort slider, refined sidebar, and 8-trick interactive pixel whale.",
   "author": "diyun7e7q",
   "license": "MIT",
   "homepage": "https://github.com/diyun7e7q/dsh-pixel-tides#readme",
@@ -28,10 +28,12 @@
   "main": "index.js",
   "exports": {
     ".": "./index.js",
-    "./client": "./client.js"
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
   },
   "engines": {
-    "dsh": "^0.3.0-rc.3",
+    "dsh": ">=0.3.0-rc.3",
     "node": ">=18"
   },
   "dsh": {
@@ -42,12 +44,7 @@
       "platform": "web",
       "inject": [
         "@deepseek-ai/dsh-client-ui-theme",
-        "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-client-ui-session",
-        "@deepseek-ai/dsh-client-ui-session-status",
-        "@deepseek-ai/dsh-client-ui-conversation",
-        "@deepseek-ai/dsh-client-ui-chat",
-        "@deepseek-ai/dsh-client-ui-settings-general"
+        "@deepseek-ai/dsh-client-ui-renderer"
       ]
     }
   },

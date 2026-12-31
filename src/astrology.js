@@ -470,6 +470,26 @@ function buildConnectionNote(winner,evalData,natal){
  return `由${lunar.phaseZh}（月宫${lunar.moonSign.zh}）与${dayRuler.zh}守护日共同牵引至今日主位`
 }
 
+function buildConnectionNoteEn(winner,evalData,natal){
+ const {sun,lunar,dayRuler,natalTransitAspect,natalMoonAspect}=evalData
+ const c=winner.con
+ if(winner.tier===3&&natal){
+  if(angularDiff(natal.lon,sun.lon)<=3.5)return `Solar return conjunct your natal ${c.en}; your birth constellation leads tonight.`
+  if(natalTransitAspect)return `Transiting Sun in ${sun.sign.en} forms a ${natalTransitAspect.en} to your natal ${c.en}.`
+  if(natalMoonAspect)return `${lunar.subPhase} in ${lunar.moonSign.en} forms a ${natalMoonAspect.en} to your natal ${c.en}.`
+  return `${dayRuler.en}'s day resonates with your natal ${c.en}, elevating it to center stage.`
+ }
+ if(c.id===lunar.moonSign.id)return `${lunar.subPhase} transits ${c.en}, uniting today's lunar tide with its house.`
+ if(c.id===sun.sign.id)return `The seasonal Sun journeys through ${c.en}, holding the ecliptic crest.`
+ if(dayRuler.domiciles.includes(c.id))return `${dayRuler.en}'s weekday awakens its domicile ${c.en} in full resonance.`
+ if(natal&&winner.breakdown.natal>=13){
+  return `Harmonizes with natal ${natal.sign.en} (${ELEMENT_META[natal.sign.element].en}) under the ${lunar.subPhase} sky.`
+ }
+ const midDist=angularDiff(c.eclipticLon,sun.midnightLon)
+ if(midDist<=45)return `${c.en} culminates near midnight under the ${lunar.subPhase}, aligned with ${dayRuler.en} and ${ELEMENT_META[c.element].en}.`
+ return `Drawn to today's helm by the ${lunar.subPhase} in ${lunar.moonSign.en} and ${dayRuler.en}'s weekday.`
+}
+
 // Build today's dynamic companion sky field around today's calculated daily constellation.
 // Every day refreshes both the daily focal constellation AND its surrounding sky companions!
 function buildDailySkyRoster(scored,winner,natal){
@@ -546,6 +566,7 @@ function generateDailyReading(dateInput=new Date(),natalInput=null){
  const glyphSVG=constellationGlyphSVG(winner.con.id,winner.con.element)
  const roster=buildDailySkyRoster(scored,winner,natal)
  const connectionNote=buildConnectionNote(winner,evalData,natal)
+ const connectionNoteEn=buildConnectionNoteEn(winner,evalData,natal)
 
  const tierLabels={
   1:{zh:'星野',en:'Deep Sky'},
@@ -553,8 +574,11 @@ function generateDailyReading(dateInput=new Date(),natalInput=null){
   3:{zh:'本命',en:'Natal'}
  }
  const aspectText=primaryAspect?`${primaryAspect.zh}`:'微相位'
+ const aspectTextEn=primaryAspect?`${primaryAspect.en}`:'Minor Aspect'
  const elZh=ELEMENT_META[winner.con.element]?.zh||dominantMeta.zh
+ const elEn=ELEMENT_META[winner.con.element]?.en||dominantMeta.en
  const reasonSummary=`${lunar.phaseZh} · ${dayRuler.zh}守护 · ${aspectText} · ${elZh}`
+ const reasonSummaryEn=`${lunar.phase} · ${dayRuler.en} · ${aspectTextEn} · ${elEn}`
 
  return {
   dateKey,
@@ -569,7 +593,9 @@ function generateDailyReading(dateInput=new Date(),natalInput=null){
   inscription,
   glyphSVG,
   reasonSummary,
+  reasonSummaryEn,
   connectionNote,
+  connectionNoteEn,
   factors:{
    natal:natal?{sign:natal.sign,month:natal.month,day:natal.day,lon:natal.lon,activation:Number(natalActivation.toFixed(3))}:null,
    seasonal:sun,

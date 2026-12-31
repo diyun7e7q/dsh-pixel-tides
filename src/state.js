@@ -34,6 +34,48 @@ function localDayKey(ms){
  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`
 }
 
+function computeStreak(allDays,today){
+ const cur=new Date(today)
+ if(!allDays.get(localDayKey(cur.getTime()))){
+  cur.setDate(cur.getDate()-1)
+  if(!allDays.get(localDayKey(cur.getTime())))return 0
+ }
+ let count=0
+ while(allDays.get(localDayKey(cur.getTime()))){
+  count++
+  cur.setDate(cur.getDate()-1)
+ }
+ return count
+}
+
+const VOYAGE_STAGES=[
+ [1,'跃出近地轨道','Low Earth Orbit'],
+ [5,'掠过月球静海','Sea of Tranquility'],
+ [15,'穿过火星轨道','Mars Crossing'],
+ [35,'巡航木星环带','Jovian Rings'],
+ [70,'抵达土星光环','Saturnian Halo'],
+ [120,'越过柯伊伯带','Kuiper Frontier'],
+ [200,'航向猎户旋臂','Orion Arm'],
+ [360,'深空星海远航','Deep Starlight']
+]
+
+function voyageMilestone(totalSessions,lang='zh'){
+ if(!totalSessions||totalSessions<1)return null
+ let idx=0
+ for(let i=0;i<VOYAGE_STAGES.length;i++){
+  if(totalSessions>=VOYAGE_STAGES[i][0])idx=i
+ }
+ const en=lang==='en'
+ const stage=en?VOYAGE_STAGES[idx][2]:VOYAGE_STAGES[idx][1]
+ const next=VOYAGE_STAGES[idx+1]||null
+ const rem=next?next[0]-totalSessions:0
+ const text=en?`${totalSessions} ${totalSessions===1?'voyage':'voyages'} · ${stage}`:`累计 ${totalSessions} 次星航 · ${stage}`
+ const hint=en
+  ?(next?`Complete ${rem} more ${rem===1?'session':'sessions'} to reach "${next[2]}"`:'Deep Starlight voyage reached')
+  :(next?`再完成 ${rem} 次会话即可「${next[1]}」`:'已抵达深空星海远航阶段')
+ return {stage,text,hint,nextAt:next?next[0]:null}
+}
+
 function summarizeSessions(snapshot,range='all',now=new Date()){
  const raw=snapshot?.byId?Object.values(snapshot.byId):Array.isArray(snapshot?.items)?snapshot.items:[]
  const real=raw.filter(s=>s&&!s.blank&&!s.parentSessionId&&typeof s.updatedAt==='number'&&s.updatedAt>0)
@@ -86,7 +128,10 @@ function summarizeSessions(snapshot,range='all',now=new Date()){
  }))
  return {
   sessions:inRange.length,
+  totalSessions:real.length,
   activeDays:rangeDays.size,
+  totalActiveDays:allDays.size,
+  streak:computeStreak(allDays,today),
   peakHour:peakHour===null?'—':`${String(peakHour).padStart(2,'0')}:00`,
   peakHourCount,
   workspaces:workspaces.size,

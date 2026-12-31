@@ -3,6 +3,8 @@ const storageKey='dsh-pixel-tides/v2'
 const legacyStorageKey='dsh-pixel-tides/v1'
 const base={
  theme:'midnight',
+ lang:'zh',
+ heroBg:'starwhale',
  font:true,
  fs:15,
  cnFont:'noto',
@@ -30,6 +32,8 @@ const base={
 }
 const choices={
  theme:['midnight','dawn'],
+ lang:['zh','en'],
+ heroBg:['starwhale','native-whale','sky','ripples'],
  cnFont:['noto','wenkai'],
  hat:ACCESSORIES,
  fs:[14,15,16,17,18],
@@ -37,10 +41,35 @@ const choices={
  frequency:[12,24,48,90],
  speed:[0.5,1,1.5,2]
 }
-const CN_FONT_LABELS={
- noto:'Noto Serif SC（思源宋体）',
- wenkai:'霞鹜文楷（LXGW WenKai）'
+const THEME_NAMES={
+ zh:{midnight:'玄夜星潮',dawn:'素昼晴汐'},
+ en:{midnight:'Nocturne Tide',dawn:'Alabaster Dawn'}
 }
+const HERO_BG_LABELS={
+ zh:{
+  starwhale:'星海 + 科幻黑白巨鲸',
+  'native-whale':'仅科幻黑白巨鲸',
+  sky:'纯星海',
+  ripples:'字符星波纹'
+ },
+ en:{
+  starwhale:'Starfield + Sci-Fi Whale',
+  'native-whale':'Sci-Fi Whale Only',
+  sky:'Starfield Only',
+  ripples:'ASCII Star Ripples'
+ }
+}
+const CN_FONT_LABELS={
+ zh:{
+  noto:'Noto Serif SC（思源宋体）',
+  wenkai:'霞鹜文楷（LXGW WenKai）'
+ },
+ en:{
+  noto:'Noto Serif SC',
+  wenkai:'LXGW WenKai'
+ }
+}
+const MONTH_EN=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
 
 function loadPrefs(){
  const prefs={...base,natal:{...DEFAULT_NATAL}}
@@ -76,7 +105,7 @@ function themeDefinition(which){
  const palette=dark
   // Pure Black OLED (#000000): default primary theme, crisp luminance hierarchy, Blue Whale accent
   ?{
-   bg:'#000000',side:'#060607',panel:'#101114',tile:'#16181c',box:'#0c0d0f',sel:'#1c1e24',
+   bg:'#000000',side:'#08090d',panel:'#101114',tile:'#16181c',box:'#0c0d0f',sel:'#1c1e24',
    line:'#22242a',focus:'#5a6070',ink:'#f2f3f5',sub:'#a3a8b3',dim:'#686e7a',
    accent:'#f2f3f5','accent-fg':'#08080a',link:'#d8dde6',
    'insc-title':'#f2f3f5','insc-latin':'#aeb4c0','insc-zh':'#e2e5eb','insc-en':'#858b98','insc-meta':'#686e7a','insc-tier3':'#dfd0b4',
@@ -189,37 +218,83 @@ function mountHeroChipLayout(){
 }
 
 function apply(ctx){
- const media=matchMedia('(prefers-reduced-motion:reduce)')
+ const media=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion:reduce)'):{matches:false,addEventListener(){},removeEventListener(){}}
  let prefs=loadPrefs()
  const subs=new Set()
  let liveAgentMood='idle'
  const setLiveMood=m=>{liveAgentMood=m||'idle'}
+ const runWhen=(deps,fn)=>{
+  try{
+   if(typeof ctx?.inject==='function'){ctx.inject(deps,scope=>{try{fn(scope)}catch{}});return}
+   if(ctx&&deps.every(k=>ctx[k]))fn(ctx)
+  }catch{}
+ }
 
  const style=document.createElement('style')
  style.textContent=CSS_TEXT
  document.head.appendChild(style)
- const disposers=['midnight','dawn'].map(which=>ctx.theme.register(themeDefinition(which)))
+ let themeApi=null
  let applyingTheme=false
+ let fallbackTokens=[]
+
+ const clearFallbackTokens=()=>{
+  for(const k of fallbackTokens)document.body.style.removeProperty(k)
+  fallbackTokens=[]
+ }
+ const applyFallbackTokens=which=>{
+  const def=themeDefinition(which)
+  clearFallbackTokens()
+  for(const [k,v] of Object.entries(def.tokens)){
+   document.body.style.setProperty(k,v)
+   fallbackTokens.push(k)
+  }
+  document.body.toggleAttribute('data-ds-dark-theme',def.colorScheme==='dark')
+ }
 
  const sync=()=>{
   const still=prefs.reduce||prefs.eco||media.matches
+  const showNativeWhale=prefs.heroBg==='starwhale'||prefs.heroBg==='native-whale'
   document.body.dataset.tides=prefs.theme
+  document.body.dataset.tidesLang=prefs.lang
   document.body.dataset.tidesCnFont=prefs.cnFont
+  document.body.dataset.tidesHeroBg=prefs.heroBg
   document.body.toggleAttribute('data-tides-font',prefs.font)
   document.body.toggleAttribute('data-tides-still',still)
+  document.body.toggleAttribute('data-tides-native-whale',showNativeWhale)
   document.body.style.fontSize=prefs.fs+'px'
   document.body.style.setProperty('--tide-pet',prefs.size+'px')
   document.body.style.setProperty('--tide-rate',String(prefs.speed))
-  applyingTheme=true
-  try{ctx.theme.setTheme('tides-'+prefs.theme)}finally{applyingTheme=false}
- }
- const offTheme=ctx.on?.('theme/change',snap=>{
-  if(applyingTheme)return
-  const want='tides-'+prefs.theme
-  if(snap?.active?.id!==want){
+  if(themeApi){
+   clearFallbackTokens()
    applyingTheme=true
-   try{ctx.theme.setTheme(want)}finally{applyingTheme=false}
+   try{themeApi.setTheme('tides-'+prefs.theme)}catch{applyFallbackTokens(prefs.theme)}finally{applyingTheme=false}
+  }else{
+   applyFallbackTokens(prefs.theme)
   }
+ }
+ runWhen(['theme'],scope=>{
+  if(!scope.theme?.register||!scope.theme?.setTheme)return
+  themeApi=scope.theme
+  const disposers=['midnight','dawn'].map(which=>{
+   const def=themeDefinition(which)
+   try{return scope.theme.register(def)}catch{
+    try{return scope.theme.register({...def,icons:undefined})}catch{return null}
+   }
+  })
+  const offTheme=scope.on?.('theme/change',snap=>{
+   if(applyingTheme||!themeApi)return
+   const want='tides-'+prefs.theme
+   if(snap?.active?.id!==want){
+    applyingTheme=true
+    try{themeApi.setTheme(want)}catch{}finally{applyingTheme=false}
+   }
+  })
+  sync()
+  scope.effect?.(()=>()=>{
+   offTheme?.()
+   disposers.forEach(d=>{try{d?.()}catch{}})
+   if(themeApi===scope.theme)themeApi=null
+  })
  })
  const update=(k,v)=>{
   prefs={...prefs,[k]:v}
@@ -328,8 +403,7 @@ function apply(ctx){
  const unmountHeroLayout=mountHeroChipLayout()
  ctx.effect?.(()=>()=>{
   unmountHeroLayout()
-  offTheme?.()
-  disposers.forEach(d=>d?.())
+  clearFallbackTokens()
   style.remove()
   cancelAnimationFrame(caretRaf)
   clearTimeout(typingTimer)
@@ -348,13 +422,16 @@ function apply(ctx){
   window.removeEventListener('resize',scheduleCaret)
   document.removeEventListener('visibilitychange',onVis)
   document.body.removeAttribute('data-tides')
+  document.body.removeAttribute('data-tides-lang')
   document.body.removeAttribute('data-tides-cn-font')
+  document.body.removeAttribute('data-tides-hero-bg')
   document.body.removeAttribute('data-tides-font')
   document.body.removeAttribute('data-tides-still')
+  document.body.removeAttribute('data-tides-native-whale')
  })
 
  const usePrefs=()=>React.useSyncExternalStore(fn=>(subs.add(fn),()=>subs.delete(fn)),()=>prefs)
- mountModelSlider(ctx)
+ mountModelSlider(ctx,()=>usePrefs().lang)
 
  // Automatically refreshes across local midnight without restarting DSH
  function useDailyKey(){
@@ -390,10 +467,16 @@ function apply(ctx){
   },[dayKey,p.natal])
  }
 
- const POP_KINDS=['bubble','heart','note','spark']
+ const POP_KINDS=['bubble','heart','note','spark','star','drop']
  const MOOD_TAGS={
-  thinking:'思考中',reading:'阅读中',searching:'搜索中',coding:'编程中',
-  waiting:'等待回应',done:'已完成',sleep:'休眠中',error:'出错了'
+  zh:{
+   thinking:'思考中',reading:'阅读中',searching:'搜索中',coding:'编程中',
+   waiting:'等待回应',done:'已完成',sleep:'休眠中',error:'出错了'
+  },
+  en:{
+   thinking:'Thinking',reading:'Reading',searching:'Searching',coding:'Coding',
+   waiting:'Waiting',done:'Done',sleep:'Sleeping',error:'Error'
+  }
  }
 
  function Pet({hero=false,state='idle'}){
@@ -405,38 +488,43 @@ function apply(ctx){
   const btnRef=React.useRef(null)
   const hoverRef=React.useRef(false)
   const playbackRef=React.useRef(null)
+  const lastReactionRef=React.useRef(null)
   const comboRef=React.useRef({count:0,at:0})
   const popSeq=React.useRef(0)
   const moving=p.motion&&!p.reduce&&!p.eco&&!media.matches
 
-  const spawnPops=React.useCallback((extra=false)=>{
-   const now=Date.now()
-   const combo=now-comboRef.current.at<1400?comboRef.current.count+1:1
-   comboRef.current={count:combo,at:now}
-   const total=extra?3:Math.min(4,1+(combo>1?1:0)+(combo>2?1:0))
+  const spawnPops=React.useCallback((kindName,combo=1)=>{
+   const palette=PET_REACTION_POPS[kindName]||POP_KINDS
+   const festive=combo>=5&&combo%5===0
+   const extra=festive||kindName==='spout'||kindName==='flip'||kindName==='sing'
+   const total=festive?4:extra?3:Math.min(4,1+(combo>1?1:0)+(combo>2?1:0))
    const batch=[]
    for(let i=0;i<total;i++){
     const id=++popSeq.current
-    const kind=combo>=3&&i===0?'heart':POP_KINDS[(id+i)%POP_KINDS.length]
-    const dx=Math.round((Math.random()-.5)*26)
-    batch.push({id,kind,dx,delay:i*70})
+    const kind=festive&&i===0?'star':combo>=3&&i===0&&kindName!=='dive'?'heart':palette[(id+i)%palette.length]
+    const dx=Math.round((Math.random()-.5)*30)
+    batch.push({id,kind,dx,delay:i*72})
    }
    setPops(prev=>[...prev.slice(-6),...batch])
    setTimeout(()=>{
     const ids=new Set(batch.map(x=>x.id))
     setPops(prev=>prev.filter(x=>!ids.has(x.id)))
-   },1100)
+   },1150)
   },[])
 
   const trigger=React.useCallback((forced,withPops=true)=>{
    if(playbackRef.current||document.hidden||state==='sleep')return
    const art=btnRef.current?.querySelector('.tide-whale-art')
    if(!art)return
-   const next=forced||pickPetReaction()
+   const now=Date.now()
+   const combo=forced?1:(now-comboRef.current.at<1800?comboRef.current.count+1:1)
+   if(!forced)comboRef.current={count:combo,at:now}
+   const next=forced||(combo>=5&&combo%5===0?(lastReactionRef.current==='flip'?'spout':'flip'):pickPetReaction(Math.random,lastReactionRef.current))
+   lastReactionRef.current=next
    const play=playPetReaction(art,next,!moving,p.speed)
    playbackRef.current=play
    setReaction(next)
-   if(withPops&&moving)spawnPops(next==='spout')
+   if(withPops&&moving)spawnPops(next,combo)
    void play.finished.then(()=>{
     if(playbackRef.current!==play)return
     playbackRef.current=null
@@ -490,7 +578,9 @@ function apply(ctx){
 
   const whaleHtml=React.useMemo(()=>whale(state==='sleep'?4:0,state,false,p.hat),[state,p.hat])
   const accHtml=React.useMemo(()=>state==='idle'?'':accessory(state,frame),[state,frame])
-  const moodTag=!hero&&p.whaleBadge&&MOOD_TAGS[state]?MOOD_TAGS[state]:''
+  const en=p.lang==='en'
+  const moodDict=en?MOOD_TAGS.en:MOOD_TAGS.zh
+  const moodTag=!hero&&p.whaleBadge&&moodDict[state]?moodDict[state]:''
   const cls='tide-pet '+(hero?'tide-brand-whale':'tide-small')+(moving?' tide-move':'')
   const stylePos=!hero&&swim.x!==0?{transform:`translateX(${swim.x}px)`}:undefined
   return h('button',{
@@ -498,8 +588,10 @@ function apply(ctx){
    type:'button',
    className:cls,
    style:stylePos,
-   'aria-label':'与像素小鲸鱼互动',
-   title:hero?'点我互动':'点我喷水 / 轻跳 / 摆尾',
+   'aria-label':en?'Interact with the pixel whale':'与像素小鲸鱼互动',
+   title:hero
+    ?(en?'Click me · 8 pixel tricks':'点我互动 · 8 种像素动作')
+    :(en?'Click me · Spout / Flip / Dive / Nuzzle / Sing':'点我互动 · 喷水 / 翻滚 / 破浪 / 撒娇 / 鲸歌'),
    'data-mood':state,
    'data-facing':!hero&&swim.dir>0?'right':'left',
    'data-reaction':reaction||undefined,
@@ -522,10 +614,11 @@ function apply(ctx){
   )
  }
 
+ const noopSlotHook=()=>''
  function Stream({useSession,useChat,useSessionStatus,sessionId}){
-  const phase=useSession(phaseOf)
-  const pending=useSessionStatus(s=>Boolean(s.get(sessionId)?.pendingInteraction))
-  const activity=useChat(s=>classifyCalls(s.legacy?.runningCalls))
+  const phase=(useSession||noopSlotHook)(s=>s?phaseOf(s):'idle')||'idle'
+  const pending=Boolean((useSessionStatus||noopSlotHook)(s=>s?.get?.(sessionId)?.pendingInteraction))
+  const activity=(useChat||noopSlotHook)(s=>classifyCalls(s?.legacy?.runningCalls||s?.runningCalls))||''
   const previous=React.useRef({sessionId,phase})
   const [rest,setRest]=React.useState('idle')
   React.useEffect(()=>{
@@ -554,8 +647,9 @@ function apply(ctx){
  }
 
  function WhaleSlot(props){
-  if(!props.useSession||!props.useChat||!props.useSessionStatus)return h(Pet)
-  return h(Stream,{...props,key:props.sessionId})
+  if(!props.useSession&&!props.useChat&&!props.useSessionStatus)return h(Pet)
+  const hookKey=`${props.sessionId||''}:${props.useSession?1:0}:${props.useChat?1:0}:${props.useSessionStatus?1:0}`
+  return h(Stream,{...props,key:hookKey})
  }
 
  function SpaceSky({hero,reading}){
@@ -567,7 +661,12 @@ function apply(ctx){
    lastDailyRef.current=reading.constellation.id
    sectorRef.current=0
   }
-  const show=p.sky&&(p.theme!=='dawn'||p.skyLight)&&(hero||p.skyChat)
+  const heroMode=hero?p.heroBg:'sky'
+  const show=heroMode==='native-whale'
+   ?false
+   :heroMode==='ripples'
+    ?(p.sky&&(p.theme!=='dawn'||p.skyLight))
+    :(p.sky&&(p.theme!=='dawn'||p.skyLight)&&(hero||p.skyChat))
   const still=p.reduce||p.eco||media.matches
   const dailyCon=reading?.constellation||null
   const dailyTier=reading?.tier||1
@@ -583,7 +682,10 @@ function apply(ctx){
    const ctx2d=canvas.getContext('2d')
    if(!ctx2d)return
    const baseFreq=p.frequency
-   let width=0,height=0,ratio=1,scene=null,raf=0,last=0,elapsed=0,busy=false,onscreen=true,nextAuto=Math.min(2.6,baseFreq*0.3)
+   const isRipples=heroMode==='ripples'
+   const withBinaryMist=heroMode==='starwhale'
+   const FRAME_MS=1000/60
+   let width=0,height=0,ratio=1,scene=null,rippleScene=null,raf=0,last=0,nextPaintAt=0,elapsed=0,busy=false,busyTimer=0,onscreen=true,nextAuto=Math.min(2.6,baseFreq*0.3)
    const shots=[],bursts=[]
    const rebuild=()=>{
     const rect=host.getBoundingClientRect()
@@ -593,8 +695,16 @@ function apply(ctx){
     const cw=Math.round(width*ratio),ch=Math.round(height*ratio)
     if(canvas.width!==cw)canvas.width=cw
     if(canvas.height!==ch)canvas.height=ch
+    if(isRipples){
+     scene=null
+     rippleScene=createRippleScene(width,height,p.theme)
+     return
+    }
+    rippleScene=null
     scene=createSkyScene(width,height,p.theme,{
      hero,
+     lang:p.lang,
+     binaryMist:withBinaryMist,
      starLabels:p.starLabels,
      ocean:p.ocean,
      constellations:p.constellations,
@@ -614,14 +724,19 @@ function apply(ctx){
     return scroller?scroller.scrollTop:0
    }
    const paint=dt=>{
-    if(!scene||!width||!height)return
+    if(!width||!height)return
     ctx2d.setTransform(ratio,0,0,ratio,0,0)
     ctx2d.clearRect(0,0,width,height)
+    if(isRipples){
+     rippleScene?.draw(ctx2d,still?0:elapsed*p.speed,still,1)
+     return
+    }
+    if(!scene)return
     scene.draw(ctx2d,still?0:elapsed*p.speed,dt,still?[]:shots,still?[]:bursts,readScroll(),still,liveAgentMood)
    }
-    const tick=now=>{
-     raf=0
-     if(document.hidden||!onscreen){last=0;return}
+   const tick=now=>{
+    raf=0
+    if(document.hidden||!onscreen){last=0;nextPaintAt=0;return}
     let dt=0
     if(last){
      dt=Math.min(.05,Math.max(0,(now-last)/1000))
@@ -629,23 +744,38 @@ function apply(ctx){
     }
     last=now
     if(!busy){
-     if(baseFreq>0&&elapsed>=nextAuto){
-      const s=spawnShootingStar(width,scene?scene.horizonY:height)
-      s.born=elapsed*p.speed
-      shots.push(s)
-      nextAuto=elapsed+Math.max(6,baseFreq/Math.max(.5,p.speed))
+     if(nextPaintAt===0||now>=nextPaintAt){
+      nextPaintAt=nextPaintAt===0||now-nextPaintAt>FRAME_MS*2?now+FRAME_MS:nextPaintAt+FRAME_MS
+      if(!isRipples&&baseFreq>0&&elapsed>=nextAuto){
+       const s=spawnShootingStar(width,scene?scene.horizonY:height)
+       s.born=elapsed*p.speed
+       shots.push(s)
+       nextAuto=elapsed+Math.max(6,baseFreq/Math.max(.5,p.speed))
+      }
+      paint(dt)
      }
-     paint(dt)
+    }else{
+     nextPaintAt=0
     }
     if(!still)raf=requestAnimationFrame(tick)
    }
-    const start=()=>{
-     if(still){paint(0);return}
-     if(!raf&&!document.hidden&&onscreen){last=0;raf=requestAnimationFrame(tick)}
-    }
+   const start=()=>{
+    if(still){paint(0);return}
+    if(!raf&&!document.hidden&&onscreen){last=0;nextPaintAt=0;raf=requestAnimationFrame(tick)}
+   }
    const onResize=()=>{rebuild();paint(0)}
    const ro=new ResizeObserver(onResize)
    ro.observe(host)
+   const onPointerMove=e=>{
+    if(!withBinaryMist||still||document.hidden||!scene||!width||!height)return
+    const rect=canvas.getBoundingClientRect()
+    const skyH=scene.horizonY||height
+    scene.setPointer?.({
+     x:Math.max(0,Math.min(1,(e.clientX-rect.left)/Math.max(1,width))),
+     y:Math.max(0,Math.min(1,(e.clientY-rect.top)/Math.max(1,skyH)))
+    })
+   }
+   const onPointerLeave=()=>{if(withBinaryMist)scene?.setPointer?.(null)}
    const onClick=e=>{
     if(still||document.hidden||e.defaultPrevented||e.button!==0)return
     const t=e.target
@@ -655,67 +785,87 @@ function apply(ctx){
     if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return
     const cx=e.clientX-rect.left,cy=e.clientY-rect.top
     const tNow=elapsed*p.speed
+    if(isRipples){
+     rippleScene?.addImpulse(cx/Math.max(1,width),cy/Math.max(1,height),tNow)
+     start()
+     return
+    }
     const s=spawnShootingStar(width,scene?scene.horizonY:height,cx,Math.min(cy,(scene?scene.horizonY:height)-12))
     s.born=tNow
     shots.push(s)
     bursts.push({x:cx,y:cy,born:tNow})
     scene?.pulseNear(cx,cy)
+    if(withBinaryMist)scene?.addBinarySplash?.(cx,cy,tNow)
     start()
    }
-    const announce=res=>{if(res)window.dispatchEvent(new CustomEvent('tide-sector-change',{detail:res}))}
-    const tour=(action,tNow)=>{
-     if(!scene)return null
-     const res=action==='prev'?scene.prevSector(tNow):action==='reset'?scene.resetSector(tNow):scene.nextSector(tNow)
-     if(res&&typeof res.index==='number')sectorRef.current=res.index
-     announce(res)
-     return res
-    }
-    const onTour=e=>{
-     if(document.hidden)return
-     const action=e?.detail?.action
-     if(!['next','prev','reset'].includes(action))return
-     const res=tour(action,elapsed*p.speed)
-     if(res){paint(0);start()}
-    }
+   const announce=res=>{if(res)window.dispatchEvent(new CustomEvent('tide-sector-change',{detail:res}))}
+   const tour=(action,tNow)=>{
+    if(!scene)return null
+    const res=action==='prev'?scene.prevSector(tNow):action==='reset'?scene.resetSector(tNow):scene.nextSector(tNow)
+    if(res&&typeof res.index==='number')sectorRef.current=res.index
+    announce(res)
+    return res
+   }
+   const onTour=e=>{
+    if(document.hidden||isRipples)return
+    const action=e?.detail?.action
+    if(!['next','prev','reset'].includes(action))return
+    const res=tour(action,elapsed*p.speed)
+    if(res){paint(0);start()}
+   }
    const onStarPulse=e=>{
-    if(!scene||!width||!height)return
+    if(isRipples||!scene||!width||!height)return
     const cid=e?.detail?.id||dailyCon?.id
     if(cid)scene.pulseConstellation(cid)
     else scene.pulseNear(Math.round(width*.73),Math.round((scene.horizonY||height)*.47))
     paint(0)
     start()
    }
-    const onKeyDown=e=>{if(!['Shift','Control','Alt','Meta'].includes(e.key)&&!e.ctrlKey&&!e.metaKey)busy=true}
-    const onKeyUp=()=>{busy=false}
-    const onVis=()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0}else start()}
-    const io=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
-     onscreen=entries.some(entry=>entry.isIntersecting)
-     if(onscreen)start()
-     else{cancelAnimationFrame(raf);raf=0;last=0}
-    },{threshold:0.01}):null
-    rebuild()
-    start()
-    io?.observe(canvas)
-    host.addEventListener('click',onClick,{passive:true})
-    window.addEventListener('tide-star-pulse',onStarPulse)
-    window.addEventListener('tide-tour',onTour)
-    document.addEventListener('keydown',onKeyDown,{capture:true,passive:true})
-    document.addEventListener('keyup',onKeyUp,{capture:true,passive:true})
-    window.addEventListener('blur',onKeyUp)
-    document.addEventListener('visibilitychange',onVis)
-    return ()=>{
+   // Yield decorative sky frames while actively typing (inspired by dsh-claude-desktop-theme), keeping clock continuous.
+   const onKeyDown=e=>{
+    if(!['Shift','Control','Alt','Meta'].includes(e.key)&&!e.ctrlKey&&!e.metaKey){
+     busy=true
+     clearTimeout(busyTimer)
+     busyTimer=setTimeout(()=>{busy=false},180)
+    }
+   }
+   const onBlur=()=>{clearTimeout(busyTimer);busy=false}
+   const onVis=()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;nextPaintAt=0}else start()}
+   const io=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+    onscreen=entries.some(entry=>entry.isIntersecting)
+    if(onscreen)start()
+    else{cancelAnimationFrame(raf);raf=0;last=0;nextPaintAt=0}
+   },{threshold:0.01}):null
+   rebuild()
+   start()
+   io?.observe(canvas)
+   host.addEventListener('click',onClick,{passive:true})
+   if(withBinaryMist){
+    host.addEventListener('pointermove',onPointerMove,{passive:true})
+    host.addEventListener('pointerleave',onPointerLeave,{passive:true})
+   }
+   window.addEventListener('tide-star-pulse',onStarPulse)
+   window.addEventListener('tide-tour',onTour)
+   document.addEventListener('keydown',onKeyDown,{capture:true,passive:true})
+   window.addEventListener('blur',onBlur)
+   document.addEventListener('visibilitychange',onVis)
+   return ()=>{
     cancelAnimationFrame(raf)
+    clearTimeout(busyTimer)
     io?.disconnect()
     ro.disconnect()
     host.removeEventListener('click',onClick)
+    if(withBinaryMist){
+     host.removeEventListener('pointermove',onPointerMove)
+     host.removeEventListener('pointerleave',onPointerLeave)
+    }
     window.removeEventListener('tide-star-pulse',onStarPulse)
     window.removeEventListener('tide-tour',onTour)
     document.removeEventListener('keydown',onKeyDown,{capture:true})
-    document.removeEventListener('keyup',onKeyUp,{capture:true})
-    window.removeEventListener('blur',onKeyUp)
+    window.removeEventListener('blur',onBlur)
     document.removeEventListener('visibilitychange',onVis)
    }
-  },[show,hero,p.theme,p.starLabels,p.ocean,p.constellations,p.bodies,p.density,p.chatSkyLevel,p.frequency,p.speed,still,readingKey])
+  },[show,hero,heroMode,p.theme,p.lang,p.starLabels,p.ocean,p.constellations,p.bodies,p.density,p.chatSkyLevel,p.frequency,p.speed,still,readingKey])
   if(!show)return null
   return h('canvas',{ref:canvasRef,className:'tide-space-canvas'+(hero?'':' tide-space-quiet'),'aria-hidden':true})
  }
@@ -723,6 +873,7 @@ function apply(ctx){
  // Activity Overview & 26-week (182-day) contribution heatmap; every metric respects the range tab.
  function ActivityCard({useSessions}){
   const p=usePrefs()
+  const en=p.lang==='en'
   const [range,setRange]=React.useState('all')
   const [tip,setTip]=React.useState(null)
   const sessions=useSessions?useSessions(s=>s):null
@@ -733,12 +884,13 @@ function apply(ctx){
   const todayCell=data.heat.find(cell=>cell.date===localDayKey(Date.now()))||null
   const shown=tip||todayCell
   const monthOf=date=>Number(date.slice(5,7))
+  const fmtMonth=m=>en?(MONTH_EN[m-1]||String(m)):`${m}月`
   const months=cols.map((col,ci)=>{
    const startM=monthOf(col[0].date),endM=monthOf(col[6].date)
-   if(ci===0)return `${startM}月`
+   if(ci===0)return fmtMonth(startM)
    const prevEndM=monthOf(cols[ci-1][6].date)
-   if(startM!==prevEndM)return `${startM}月`
-   if(endM!==startM)return `${endM}月`
+   if(startM!==prevEndM)return fmtMonth(startM)
+   if(endM!==startM)return fmtMonth(endM)
    return ''
   })
   const moveTip=delta=>{
@@ -754,27 +906,40 @@ function apply(ctx){
    else if(e.key==='Home'){e.preventDefault();setTip(data.heat.find(cell=>!cell.future)||null)}
    else if(e.key==='End'){e.preventDefault();setTip([...data.heat].reverse().find(cell=>!cell.future)||null)}
   }
-  const metrics=[
+  const metrics=en?[
+   ['Sessions',String(data.sessions)],
+   ['Active',String(data.activeDays)],
+   ['Streak',`${data.streak}d`,'Consecutive active days up to today'],
+   ['Peak',data.peakHour,data.peakHourCount?`${data.peakHourCount} sessions in selected range`:'No sessions in selected range'],
+   ['Today',String(data.today),'Today count stays fixed across ranges'],
+   ['Top',data.topWorkspace]
+  ]:[
    ['会话',String(data.sessions)],
    ['活跃天',String(data.activeDays)],
+   ['连续',data.streak?`${data.streak}天`:'0天','截至今日的连续活跃天数'],
    ['高峰',data.peakHour,data.peakHourCount?`所选范围共 ${data.peakHourCount} 次会话`:'所选范围暂无会话'],
    ['今日',String(data.today),'今日数据不随时间范围切换'],
    ['常用',data.topWorkspace]
   ]
-  return h('section',{className:'tide-stats','aria-label':'会话活动概览'},
+  const milestone=voyageMilestone(data.totalSessions,p.lang)
+  const ranges=en?[['all','All'],['30d','30d'],['7d','7d']]:[['all','全部'],['30d','30天'],['7d','7天']]
+  const footText=shown
+   ?(en?`${shown.date} · ${shown.count} ${shown.count===1?'session':'sessions'} · last activity`:`${shown.date} · ${shown.count} 次会话 · 按最后活动日`)
+   :(en?'Last 26 weeks':'近 26 周会话')
+  return h('section',{className:'tide-stats','aria-label':en?'Session Activity Overview':'会话活动概览'},
    h('div',{className:'tide-stats-head'},
-    h('span',{className:'tide-stats-title'},'活动概览'),
-    h('div',{className:'tide-stats-seg',role:'tablist','aria-label':'统计时间范围'},
-     [['all','全部'],['30d','30天'],['7d','7天']].map(([id,label])=>
+    h('span',{className:'tide-stats-title'},en?'Activity':'活动概览'),
+    h('div',{className:'tide-stats-seg',role:'tablist','aria-label':en?'Activity range':'统计时间范围'},
+     ranges.map(([id,label])=>
       h('button',{key:id,type:'button',role:'tab','aria-selected':range===id,className:'tide-stats-btn',onClick:()=>setRange(id)},label)
      )
     )
    ),
-   h('div',{className:'tide-stats-line'},
+   h('div',{className:'tide-stats-grid'},
     metrics.map(([label,val,title])=>
-     h('div',{key:label,className:'tide-metric'},
+     h('div',{key:label,className:'tide-stat-tile',title:title||val},
       h('span',{className:'tide-metric-k'},label),
-      h('span',{className:'tide-metric-v',title:title||val},val)
+      h('span',{className:'tide-metric-v'},val)
      )
     )
    ),
@@ -783,7 +948,9 @@ function apply(ctx){
    ),
    h('div',{
     className:'tide-heat',role:'group',tabIndex:0,
-    'aria-label':'近 26 周会话活跃热力图，按最后活动日统计。使用方向键逐日浏览，Home 和 End 跳到首尾。',
+    'aria-label':en
+     ?'26-week session activity heatmap by last active day. Use arrow keys to browse, Home and End to jump.'
+     :'近 26 周会话活跃热力图，按最后活动日统计。使用方向键逐日浏览，Home 和 End 跳到首尾。',
     onKeyDown:onHeatKey,
     onFocus:()=>{if(!tip)setTip(todayCell)}
    },
@@ -804,13 +971,14 @@ function apply(ctx){
     )
    ),
    h('div',{className:'tide-stats-foot'},
-    h('span',{className:'tide-stats-tip','aria-live':'polite'},shown?`${shown.date} · ${shown.count} 次会话 · 按最后活动日`:'近 26 周会话'),
+    h('span',{className:'tide-stats-tip','aria-live':'polite'},footText),
     h('span',{className:'tide-heat-legend','aria-hidden':true},
-     h('span',null,'少'),
+     h('span',null,en?'Less':'少'),
      [0,1,2,3,4].map(level=>h('i',{key:level,'data-level':String(level)})),
-     h('span',null,'多')
+     h('span',null,en?'More':'多')
     )
-   )
+   ),
+   milestone?h('div',{className:'tide-stats-milestone',title:milestone.hint},milestone.text):null
   )
  }
 
@@ -818,6 +986,7 @@ function apply(ctx){
  // Syncs live with TourControls when browsing the 88-constellation catalog so canvas & copy always match.
  function InscriptionPlaque({reading,tour}){
   const p=usePrefs()
+  const en=p.lang==='en'
   const [open,setOpen]=React.useState(false)
   if(!p.inscription||!reading?.constellation)return null
   const tourCon=tour?.id?CONSTELLATION_BY_ID[tour.id]:null
@@ -825,7 +994,7 @@ function apply(ctx){
   const natalSignId=reading?.factors?.natal?.sign?.id||null
   const con=isTouring?tourCon:reading.constellation
   const tier=isTouring?(natalSignId&&con.id===natalSignId?3:(con.zodiac?2:1)):reading.tier
-  const tierLabel=tier===3?'本命':tier===2?'黄道':'星野'
+  const tierLabel=en?(tier===3?'Natal':tier===2?'Zodiac':'Sky'):(tier===3?'本命':tier===2?'黄道':'星野')
   const insc=isTouring?getConstellationInscription(con.id,tier):reading.inscription
   const glyph=isTouring?constellationGlyphSVG(con.id,con.element):reading.glyphSVG
   const pulse=()=>{
@@ -844,7 +1013,13 @@ function apply(ctx){
    return {key,label,value,max,pct:max?Math.max(0,Math.min(100,value/max*100)):0,detail}
   }
   const natal=f.natal,sun=f.seasonal,lunar=f.lunar,ruler=f.dayRuler,el=f.element||{},aspect=f.aspect
-  const rows=[
+  const rows=en?[
+   makeRow('natal','Natal Sun',ASTRO_WEIGHTS.natal,natal?`${natal.sign.en} · Natal solar longitude ~${natal.lon}°`:'Birth date not set; excluded while the other four factors normalize'),
+   makeRow('seasonal','Seasonal Zodiac',ASTRO_WEIGHTS.seasonal,sun?`Sun in ${sun.sign.en} ${sun.signDegree}° · Midnight meridian ~${sun.midnightLon}°`:'—'),
+   makeRow('lunar','Lunar Tide',ASTRO_WEIGHTS.lunar,lunar?`${lunar.subPhase} · Age ~${lunar.age}d · Est. Moon in ${lunar.moonSign.en}`:'—'),
+   makeRow('ruler','Day Ruler',ASTRO_WEIGHTS.ruler,ruler?`${ruler.en}'s day · Domicile ${ruler.domiciles.map(id=>CONSTELLATION_BY_ID[id]?.en||id).join(' / ')}`:'—'),
+   makeRow('elementAspect','Element & Aspect',ASTRO_WEIGHTS.elementAspect,el.constellationElement?`${el.constellationElement.en} · Dominant ${el.dominant?.en||''}${aspect?` · ${aspect.en}`:' · No tight major aspect'}`:'—')
+  ]:[
    makeRow('natal','本命太阳',ASTRO_WEIGHTS.natal,natal?`${natal.sign.zh} ${natal.sign.en} · 本命太阳黄经约 ${natal.lon}°`:'未设置出生月日，本项不计入，其余四项已归一'),
    makeRow('seasonal','当季黄道',ASTRO_WEIGHTS.seasonal,sun?`太阳行至${sun.sign.zh} ${sun.signDegree}° · 子夜中天约 ${sun.midnightLon}°`:'—'),
    makeRow('lunar','月相潮汐',ASTRO_WEIGHTS.lunar,lunar?`${lunar.phaseZh} · ${lunar.subPhaseZh} · 月龄约 ${lunar.age} 天 · 估算月宫${lunar.moonSign.zh}`:'—'),
@@ -853,52 +1028,60 @@ function apply(ctx){
   ]
   const elMeta=ELEMENT_META[con.element]
   const metaSummary=isTouring
-   ?`巡游预览 · ${elMeta?elMeta.zh+' · ':''}${con.zodiac?'黄道十二星座':'现代 IAU 星座'}`
-   :reading.reasonSummary
+   ?(en?`Tour preview · ${elMeta?elMeta.en+' · ':''}${con.zodiac?'Zodiac':'IAU Constellation'}`:`巡游预览 · ${elMeta?elMeta.zh+' · ':''}${con.zodiac?'黄道十二星座':'现代 IAU 星座'}`)
+   :(en?(reading.reasonSummaryEn||reading.reasonSummary):reading.reasonSummary)
+  const noteText=en?(reading.connectionNoteEn||reading.connectionNote):reading.connectionNote
   return h('section',{
    className:'tide-inscription',
+   'data-lang':p.lang,
    'data-tier':String(tier),
    'data-open':!isTouring&&open?'true':undefined,
    'data-touring':isTouring?'true':undefined,
-   'aria-label':isTouring?'巡游星座铭文':'今日星象铭文'
+   'aria-label':isTouring?(en?'Tour Constellation Inscription':'巡游星座铭文'):(en?'Daily Celestial Inscription':'今日星象铭文')
   },
    h('div',{
     className:'tide-insc-trigger',role:'button',tabIndex:0,
     'aria-expanded':!isTouring&&open,
-    'aria-label':isTouring?`${con.zh}巡游铭文，点击呼应天幕星群`:`${con.zh}今日星象铭文，${open?'收起':'展开'}五因子解读并呼应天幕星群`,
-    title:isTouring?`${con.zh} · ${con.en} · 点击呼应天幕星群`:`${con.zh} · ${con.en} · 点击${open?'收起':'展开'}解读并呼应天幕星群`,
+    'aria-label':en
+     ?(isTouring?`${con.en} tour inscription, click to pulse sky`:`${con.en} daily inscription, click to ${open?'collapse':'expand'} 5-factor breakdown`)
+     :(isTouring?`${con.zh}巡游铭文，点击呼应天幕星群`:`${con.zh}今日星象铭文，${open?'收起':'展开'}五因子解读并呼应天幕星群`),
+    title:en
+     ?(isTouring?`${con.en} · Click to pulse sky`:`${con.en} · Click to ${open?'hide':'show'} breakdown`)
+     :(isTouring?`${con.zh} · ${con.en} · 点击呼应天幕星群`:`${con.zh} · ${con.en} · 点击${open?'收起':'展开'}解读并呼应天幕星群`),
     onClick:toggle,
     onKeyDown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}}
    },
     h('div',{className:'tide-insc-head'},
      h('span',{className:'tide-insc-glyph','aria-hidden':true,dangerouslySetInnerHTML:{__html:glyph}}),
-     h('span',{className:'tide-insc-zh-name'},con.zh),
-     h('span',{className:'tide-insc-latin'},con.en.toUpperCase()),
+     h('span',{className:'tide-insc-zh-name'},en?con.en:con.zh),
+     h('span',{className:'tide-insc-latin'},en?con.id.toUpperCase():con.en.toUpperCase()),
      h('span',{className:'tide-insc-tier','data-tier':String(tier)},tierLabel)
     ),
-    h('p',{className:'tide-insc-zh'},insc.zh),
+    !en?h('p',{className:'tide-insc-zh'},insc.zh):null,
     h('p',{className:'tide-insc-en'},insc.en),
     h('div',{className:'tide-insc-meta'},
      h('span',null,metaSummary),
      h('span',{className:'tide-insc-coord'},formatRaDec(con)),
-     !isTouring?h('span',{className:'tide-insc-toggle','aria-hidden':true},open?'收起解读':'解读五因子'):null
+     !isTouring?h('span',{className:'tide-insc-toggle','aria-hidden':true},en?(open?'Hide':'5 Factors'):(open?'收起解读':'解读五因子')):null
     )
    ),
    !isTouring&&open?h('div',{className:'tide-insc-details'},
-    reading.connectionNote?h('div',{className:'tide-insc-link'},reading.connectionNote):null,
+    noteText?h('div',{className:'tide-insc-link'},noteText):null,
     h('div',{className:'tide-factors-head'},
-     h('span',null,'五因子 · 每日选星评分'),
+     h('span',null,en?'5-Factor Daily Selection Score':'五因子 · 每日选星评分'),
      h('strong',null,`${Number(reading.score).toFixed(1)} / 100`)
     ),
     rows.map(r=>h('div',{key:r.key,className:'tide-factor','data-key':r.key},
      h('div',{className:'tide-factor-top'},
       h('span',{className:'tide-factor-k'},r.label),
-      h('span',{className:'tide-factor-v'},r.max>0?`${r.value.toFixed(1)} / ${Number(r.max.toFixed(1))}`:'未计入')
+      h('span',{className:'tide-factor-v'},r.max>0?`${r.value.toFixed(1)} / ${Number(r.max.toFixed(1))}`:(en?'Excluded':'未计入'))
      ),
      h('div',{className:'tide-factor-bar','aria-hidden':true},h('span',{style:{width:`${r.pct}%`}})),
      h('div',{className:'tide-factor-note'},r.detail)
     )),
-    h('p',{className:'tide-insc-note'},'评分只用于每日星海选星，是审美化的主题玩法，不是天文测量或运势预测。月相与月宫按平均朔望周期估算；出生月日仅保存在本机浏览器。')
+    h('p',{className:'tide-insc-note'},en
+     ?'Scores only pick today\'s featured constellation as an aesthetic theme ritual—not an astronomical measurement or fortune forecast. Lunar phase is estimated from the mean synodic cycle; your birth date stays local in this browser.'
+     :'评分只用于每日星海选星，是审美化的主题玩法，不是天文测量或运势预测。月相与月宫按平均朔望周期估算；出生月日仅保存在本机浏览器。')
    ):null
   )
  }
@@ -906,6 +1089,7 @@ function apply(ctx){
  // Discoverable, keyboard-friendly star tour synced with the hero sky canvas.
  function TourControls({reading}){
   const p=usePrefs()
+  const en=p.lang==='en'
   const [tour,setTour]=React.useState(null)
   const dayKey=reading?.dateKey||''
   React.useEffect(()=>{setTour(null)},[dayKey])
@@ -914,20 +1098,21 @@ function apply(ctx){
    window.addEventListener('tide-sector-change',on)
    return ()=>window.removeEventListener('tide-sector-change',on)
   },[])
-  const enabled=p.sky&&p.constellations&&(p.theme!=='dawn'||p.skyLight)
+  const enabled=p.sky&&p.constellations&&p.heroBg!=='native-whale'&&p.heroBg!=='ripples'&&(p.theme!=='dawn'||p.skyLight)
   if(!enabled||!reading?.constellation)return null
   const send=action=>{try{window.dispatchEvent(new CustomEvent('tide-tour',{detail:{action}}))}catch{}}
   const con=tour||reading.constellation
+  const tourTitle=en?(tour?'Touring':'Star Tour'):(tour?'星海巡游':'巡游星海')
   return h('div',{className:'tide-tour','data-touring':tour?'true':'false'},
-   h('button',{type:'button',className:'tide-tour-btn',onClick:()=>send('prev'),'aria-label':'巡游上一座星座',title:'上一座星座'},'‹'),
+   h('button',{type:'button',className:'tide-tour-btn',onClick:()=>send('prev'),'aria-label':en?'Previous constellation':'巡游上一座星座',title:en?'Previous constellation':'上一座星座'},'‹'),
    h('div',{className:'tide-tour-now',role:'status','aria-live':'polite'},
-    h('span',{className:'tide-tour-k'},tour?'星海巡游':'巡游星海'),
-    tour?h('span',{className:'tide-tour-name'},con.zh):null,
-    tour?h('span',{className:'tide-tour-en'},con.en.toUpperCase()):null,
+    h('span',{className:'tide-tour-k'},tourTitle),
+    tour?h('span',{className:'tide-tour-name'},en?con.en:con.zh):null,
+    tour&&!en?h('span',{className:'tide-tour-en'},con.en.toUpperCase()):null,
     tour?h('span',{className:'tide-tour-count'},`${tour.index} / ${CONSTELLATIONS_88.length}`):null
    ),
-   h('button',{type:'button',className:'tide-tour-btn',onClick:()=>send('next'),'aria-label':'巡游下一座星座',title:'下一座星座'},'›'),
-   tour?h('button',{type:'button',className:'tide-tour-reset',onClick:()=>send('reset')},'回到今日'):null
+   h('button',{type:'button',className:'tide-tour-btn',onClick:()=>send('next'),'aria-label':en?'Next constellation':'巡游下一座星座',title:en?'Next constellation':'下一座星座'},'›'),
+   tour?h('button',{type:'button',className:'tide-tour-reset',onClick:()=>send('reset')},en?'Today':'回到今日'):null
   )
  }
 
@@ -942,7 +1127,7 @@ function apply(ctx){
    window.addEventListener('tide-sector-change',on)
    return ()=>window.removeEventListener('tide-sector-change',on)
   },[])
-  const showTour=hero&&p.sky&&p.constellations&&(p.theme!=='dawn'||p.skyLight)
+  const showTour=hero&&p.sky&&p.constellations&&p.heroBg!=='native-whale'&&p.heroBg!=='ripples'&&(p.theme!=='dawn'||p.skyLight)
   const showHeroStack=hero&&(p.stats||p.inscription||showTour)
   return h(React.Fragment,null,
    h(SpaceSky,{hero,reading}),
@@ -961,6 +1146,11 @@ function apply(ctx){
 
  function Settings(){
   const p=usePrefs()
+  const en=p.lang==='en'
+  const themeNames=THEME_NAMES[en?'en':'zh']
+  const heroBgLabels=HERO_BG_LABELS[en?'en':'zh']
+  const cnFontLabels=CN_FONT_LABELS[en?'en':'zh']
+  const hatLabels=en?ACCESSORY_LABELS_EN:ACCESSORY_LABELS
   const [confirmReset,setConfirmReset]=React.useState(false)
   const n=p.natal||DEFAULT_NATAL
   const natalInfo=React.useMemo(()=>n.month&&n.day?getNatalSunSign(n.month,n.day):null,[n.month,n.day])
@@ -976,7 +1166,7 @@ function apply(ctx){
     const raw=e.target.value
     update(k,typeof base[k]==='number'?Number(raw):raw)
    }},
-    choices[k].map(v=>h('option',{key:v,value:v},k==='cnFont'?CN_FONT_LABELS[v]:(v+unit)))):
+    choices[k].map(v=>h('option',{key:v,value:v},k==='cnFont'?cnFontLabels[v]:k==='heroBg'?heroBgLabels[v]:(v+unit)))):
     k==='density'||k==='chatSkyLevel'?h('span',{className:'tide-slider'},h('input',{type:'range',min:k==='chatSkyLevel'?20:5,max:100,value:p[k],'aria-label':label,onChange:e=>update(k,Number(e.target.value))}),p[k]+'%'):
     h('button',{type:'button',role:'switch','aria-label':label,'aria-checked':p[k],onClick:()=>update(k,!p[k])})
    return h('div',{className:'tide-row'},label,control)
@@ -996,68 +1186,85 @@ function apply(ctx){
    updateNatal({month:m,day:Math.min(n.day||1,md)})
   }
 
+  const rulerMatch=natalInfo?DAY_RULERS.find(r=>r.id===natalInfo.sign.ruler):null
+
   return h('div',{className:'tide-config'},
    h('div',{className:'tide-config-head'},
-    h('h2',null,'像素皮肤'),
-    h('button',{
-     type:'button',className:'tide-reset-btn','data-confirm':confirmReset?'true':undefined,
-     onClick:()=>{
-      if(confirmReset){resetPrefs();setConfirmReset(false)}
-      else setConfirmReset(true)
-     }
-    },confirmReset?'再点一次确认':'恢复默认设置')
+    h('h2',null,en?'Pixel Tides':'像素皮肤'),
+    h('div',{className:'tide-head-actions'},
+     h('div',{className:'tide-lang-seg',role:'group','aria-label':en?'Language':'界面语言'},
+      h('button',{type:'button',className:'tide-lang-btn','aria-pressed':!en,onClick:()=>update('lang','zh')},'中文'),
+      h('button',{type:'button',className:'tide-lang-btn','aria-pressed':en,onClick:()=>update('lang','en')},'EN')
+     ),
+     h('button',{
+      type:'button',className:'tide-reset-btn','data-confirm':confirmReset?'true':undefined,
+      onClick:()=>{
+       if(confirmReset){resetPrefs();setConfirmReset(false)}
+       else setConfirmReset(true)
+      }
+     },confirmReset?(en?'Confirm reset':'再点一次确认'):(en?'Reset defaults':'恢复默认设置'))
+    )
    ),
    h('div',{className:'tide-duo'},
-    tile('midnight','纯黑 OLED'),
-    tile('dawn','纯白极简')
+    tile('midnight',themeNames.midnight),
+    tile('dawn',themeNames.dawn)
    ),
-   h('h3',null,'西方星象与铭文',h('small',null,'本命太阳 · 当季黄道 · 当日月相 · 星期守护星 · 元素相位')),
-   row('首页星座铭文','inscription'),
-   row('中文铭文字体','cnFont'),
-   h('div',{className:'tide-row'},'按出生日期推算每日星座',
+   h('h3',null,en?'Celestial Ephemeris & Inscriptions':'西方星象与铭文',
+    h('small',null,en?'Natal Sun · Seasonal Zodiac · Lunar Phase · Day Ruler · Aspect':'本命太阳 · 当季黄道 · 当日月相 · 星期守护星 · 元素相位')),
+   row(en?'Home constellation inscription':'首页星座铭文','inscription'),
+   !en?row('中文铭文字体','cnFont'):null,
+   h('div',{className:'tide-row'},en?'Personalize daily star by birth date':'按出生日期推算每日星座',
     h('button',{
-     type:'button',role:'switch','aria-label':'按出生日期推算每日星座',
+     type:'button',role:'switch','aria-label':en?'Personalize daily star by birth date':'按出生日期推算每日星座',
      'aria-checked':n.enabled,
      onClick:()=>updateNatal({enabled:!n.enabled})
     })
    ),
    h('div',{className:'tide-natal-box'},
-    h('div',{className:'tide-row'},'出生月日',
+    h('div',{className:'tide-row'},en?'Birth month & day':'出生月日',
      h('div',{className:'tide-date-group'},
       h('select',{
-       'aria-label':'出生月份',value:n.month?String(n.month):'',
+       'aria-label':en?'Birth month':'出生月份',value:n.month?String(n.month):'',
        onChange:e=>onMonthChange(e.target.value)
       },
-       h('option',{value:''},'未设置'),
-       Array.from({length:12},(_,i)=>i+1).map(m=>h('option',{key:m,value:String(m)},`${m} 月`))
+       h('option',{value:''},en?'Unset':'未设置'),
+       Array.from({length:12},(_,i)=>i+1).map(m=>h('option',{key:m,value:String(m)},en?MONTH_EN[m-1]:`${m} 月`))
       ),
       n.month?h('select',{
-       'aria-label':'出生日期',value:String(Math.min(n.day||1,maxDays)),
+       'aria-label':en?'Birth day':'出生日期',value:String(Math.min(n.day||1,maxDays)),
        onChange:e=>updateNatal({day:Number(e.target.value)})
       },
-       Array.from({length:maxDays},(_,i)=>i+1).map(d=>h('option',{key:d,value:String(d)},`${d} 日`))
+       Array.from({length:maxDays},(_,i)=>i+1).map(d=>h('option',{key:d,value:String(d)},en?String(d):`${d} 日`))
       ):null
      )
     ),
     natalInfo?h('div',{className:'tide-natal-summary'},
      h('div',{className:'tide-natal-main'},
       h('span',{className:'tide-insc-glyph','aria-hidden':true,dangerouslySetInnerHTML:{__html:constellationGlyphSVG(natalInfo.sign.id,natalInfo.sign.element)}}),
-      h('span',{className:'tide-natal-name'},natalInfo.sign.zh),
-      h('span',{className:'tide-natal-latin'},natalInfo.sign.en.toUpperCase()),
-      h('span',{className:'tide-natal-tag'},`${ELEMENT_META[natalInfo.sign.element].zh} · ${DAY_RULERS.find(r=>r.id===natalInfo.sign.ruler)?.zh||natalInfo.sign.ruler}守护`),
+      h('span',{className:'tide-natal-name'},en?natalInfo.sign.en:natalInfo.sign.zh),
+      h('span',{className:'tide-natal-latin'},en?natalInfo.sign.id.toUpperCase():natalInfo.sign.en.toUpperCase()),
+      h('span',{className:'tide-natal-tag'},en
+       ?`${ELEMENT_META[natalInfo.sign.element].en} · Ruled by ${rulerMatch?.en||natalInfo.sign.ruler}`
+       :`${ELEMENT_META[natalInfo.sign.element].zh} · ${rulerMatch?.zh||natalInfo.sign.ruler}守护`),
       h('button',{
        type:'button',className:'tide-clear-btn',
        onClick:()=>updateNatal(null)
-      },'清除')
+      },en?'Clear':'清除')
      ),
      h('div',{className:'tide-natal-sub'},
       n.enabled
-       ?'每日选星会参考你的本命太阳星座与当日黄道、月相、守护星及相位，本命共振峰值日以 Tier 3 最高层级呈现。'
-       :'已暂停出生月日个性化，当前仅参考当季黄道、月相与守护星逐日选星。'
+       ?(en
+        ?'Daily star selection weighs your Natal Sun alongside seasonal zodiac, lunar phase, day ruler and aspects; peak resonance elevates to Tier 3.'
+        :'每日选星会参考你的本命太阳星座与当日黄道、月相、守护星及相位，本命共振峰值日以 Tier 3 最高层级呈现。')
+       :(en
+        ?'Birth-date personalization is paused; daily selection currently follows seasonal zodiac, lunar phase and weekday ruler.'
+        :'已暂停出生月日个性化，当前仅参考当季黄道、月相与守护星逐日选星。')
      )
-    ):h('div',{className:'tide-natal-hint'},'设置出生月日后，每天选星会参考你的太阳星座与当日估算星象（一个朔望月内不重复）。出生月日只保存在本机浏览器，可随时清除。')
+    ):h('div',{className:'tide-natal-hint'},en
+     ?'Set your birth month and day to weave your Sun sign into daily constellation selection. Stored only in this local browser and clearable anytime.'
+     :'设置出生月日后，每天选星会参考你的太阳星座与当日估算星象（一个朔望月内不重复）。出生月日只保存在本机浏览器，可随时清除。')
    ),
-   h('h3',null,'像素鲸鱼',h('small',null,'点击可喷水 / 轻跳 / 摆尾')),
+   h('h3',null,en?'Pixel Whale':'像素鲸鱼',h('small',null,en?'Click for 8 interactive pixel tricks':'点击可触发 8 种像素互动动作')),
    h('div',{className:'tide-hats'},
     ACCESSORIES.map(hat=>
      h('button',{
@@ -1065,43 +1272,66 @@ function apply(ctx){
       onClick:()=>update('hat',hat)
      },
       h('span',{className:'tide-hat-preview','aria-hidden':true,dangerouslySetInnerHTML:{__html:whale(0,'idle',true,hat)}}),
-      h('span',null,ACCESSORY_LABELS[hat])
+      h('span',null,hatLabels[hat])
      )
     )
    ),
-   row('动态鲸鱼','motion'),
-   row('输入框自由游动','patrol'),
-   row('工作状态微标','whaleBadge'),
-   row('鲸鱼尺寸','size',' px'),
-   h('h3',null,'动态星场与水波',h('small',null,'单击发流星 · 用巡游按钮切换 88 星座')),
-   row('星空装饰','sky'),
-   p.sky?h(React.Fragment,null,
-    row('星座星名标注','starLabels'),
-    row('星空星座连线','constellations'),
-    row('像素水波倒影','ocean'),
-    row('天体星月','bodies'),
-    p.theme==='dawn'?row('纯白主题显示星场','skyLight'):null,
-    row('对话页星空','skyChat'),
-    p.skyChat?row('对话页星空亮度','chatSkyLevel'):null,
-    row('星空密度','density'),
-    row('流星间隔','frequency',' 秒')
-   ):h('div',{className:'tide-hint'},'星空装饰关闭时，仅保留今日主星与鲸鱼，不再绘制背景星场、水波或天体。'),
-   h('h3',null,'界面与性能'),
-   row('像素字体','font'),
-   row('字体大小','fs',' px'),
-   row('首页活动概览','stats'),
-   row('动画速度','speed',' ×'),
-   row('减少动画','reduce'),
-   row('低性能模式','eco')
+   row(en?'Animated whale':'动态鲸鱼','motion'),
+   row(en?'Free swim along composer':'输入框自由游动','patrol'),
+   row(en?'Live status badge':'工作状态微标','whaleBadge'),
+   row(en?'Whale size':'鲸鱼尺寸','size',' px'),
+   h('h3',null,en?'Starfield & Water Ripples':'动态星场与水波',
+    h('small',null,en?'Layers native sci-fi whale & starfield by default · Click for meteors · Tour all 88 constellations':'默认叠加宿主黑白科幻大鲸鱼与星海 · 单击发流星 · 用巡游按钮切换 88 星座')),
+   row(en?'Home background mode':'主页背景模式','heroBg'),
+   p.heroBg==='native-whale'?h(React.Fragment,null,
+    h('div',{className:'tide-hint'},en
+     ?'Shows only the native monochrome sci-fi ASCII whale on Home; chat starfield can still be toggled independently.'
+     :'仅展示宿主黑白科幻动态字符大鲸鱼；对话页星空仍可单独开关。'),
+    row(en?'Chat starfield':'对话页星空','skyChat'),
+    p.skyChat?row(en?'Chat starfield brightness':'对话页星空亮度','chatSkyLevel'):null
+   ):p.heroBg==='ripples'?h(React.Fragment,null,
+    row(en?'Sky decoration':'星空装饰','sky'),
+    p.sky&&p.theme==='dawn'?row(en?'Show starfield in Alabaster Dawn':'素昼晴汐显示星场','skyLight'):null,
+    h('div',{className:'tide-hint'},en
+     ?'Click empty space on Home to send ASCII star ripples; active chats keep the quiet starfield.'
+     :'单击首页空白处可激起字符星波纹；对话页继续沿用星海背景。'),
+    row(en?'Chat starfield':'对话页星空','skyChat'),
+    p.skyChat?row(en?'Chat starfield brightness':'对话页星空亮度','chatSkyLevel'):null
+   ):h(React.Fragment,null,
+    row(en?'Sky decoration':'星空装饰','sky'),
+    p.sky?h(React.Fragment,null,
+     row(en?'Constellation labels':'星座星名标注','starLabels'),
+     row(en?'Constellation lines':'星空星座连线','constellations'),
+     row(en?'Pixel ocean reflection':'像素水波倒影','ocean'),
+     row(en?'Celestial sun & moon':'天体星月','bodies'),
+     p.theme==='dawn'?row(en?'Show starfield in Alabaster Dawn':'素昼晴汐显示星场','skyLight'):null,
+     row(en?'Chat starfield':'对话页星空','skyChat'),
+     p.skyChat?row(en?'Chat starfield brightness':'对话页星空亮度','chatSkyLevel'):null,
+     row(en?'Starfield density':'星空密度','density'),
+     row(en?'Meteor interval':'流星间隔','frequency',en?' s':' 秒')
+    ):h('div',{className:'tide-hint'},en
+     ?'When off, only today\'s featured star and whale remain—no background starfield, ocean or celestial bodies are drawn.'
+     :'星空装饰关闭时，仅保留今日主星与鲸鱼，不再绘制背景星场、水波或天体。')
+   ),
+   h('h3',null,en?'Interface & Performance':'界面与性能'),
+   row(en?'Pixel font':'像素字体','font'),
+   row(en?'Font size':'字体大小','fs',' px'),
+   row(en?'Home activity overview':'首页活动概览','stats'),
+   row(en?'Animation speed':'动画速度','speed',' ×'),
+   row(en?'Reduce motion':'减少动画','reduce'),
+   row(en?'Low-power mode':'低性能模式','eco')
   )
  }
 
- function mount(name,component,options={}){
-  ctx.slots.inject(name,()=>ctx.slots.register({name,id:'dsh-pixel-tides',...options},component))
- }
- mount('settings.section',Settings,{order:30,label:()=>'像素皮肤'})
- mount('settings.section.icon',()=>h('span',{className:'tide-brush',dangerouslySetInnerHTML:{__html:icon('paint',16)}}))
- mount('conversation.hero.brand.mark',HeroBrand)
- mount('conversation.input.overlay',WhaleSlot)
- mount('conversation.hero.frame',Frame)
+ runWhen(['slots'],scope=>{
+  if(!scope.slots?.inject||!scope.slots?.register)return
+  const mount=(name,component,options={})=>{
+   try{scope.slots.inject(name,()=>scope.slots.register({name,id:'dsh-pixel-tides',...options},component))}catch{}
+  }
+  mount('settings.section',Settings,{order:30,label:()=>prefs.lang==='en'?'Pixel Tides':'像素皮肤'})
+  mount('settings.section.icon',()=>h('span',{className:'tide-brush',dangerouslySetInnerHTML:{__html:icon('paint',16)}}))
+  mount('conversation.hero.brand.mark',HeroBrand)
+  mount('conversation.input.overlay',WhaleSlot)
+  mount('conversation.hero.frame',Frame)
+ })
 }

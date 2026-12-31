@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.3.0 (2026-12-31)
+
+### Added
+- **Cross-version DSH resilience (`>=0.3.0-rc.3`)**: Relaxed `engines.dsh` from `^0.3.0-rc.3` to `>=0.3.0-rc.3`, pared `dsh.client.inject` down to the 2 core runtime packages, removed top-level Cordis service locks (`inject: []`), and isolated `theme`, `slots`, `Stream`, and `modelDirectories` with automatic fallbacks (including icon-less `theme.register` retry and inline CSS variable fallback tokens). Verified against DSH Desktop `0.4.0-rc.2`.
+- **Poetic dual-theme naming & full ZH/EN bilingual switching**: Renamed themes to **玄夜星潮 / Nocturne Tide** (Pure Black OLED) and **素昼晴汐 / Alabaster Dawn** (Pure White Minimalist), and added an instant **`中文 | EN`** segmented switch in Settings that live-updates Settings, theme tiles, activity overview, voyage milestones, daily constellation inscriptions & 5-factor breakdowns, star tour, sky canvas captions, model slider, and whale status tags.
+- **Architectural pixel-matrix effort slider & inline model picker (`src/models.js`)**: Rebuilt the effort slider with a compact `242px` card, `20px` rounded-rect track, `16×20px` thumb, magnetic detent pull, damped spring settle, animated blur-slide level header, default detent tick, 30fps 4-row lavender-violet shimmering pixel matrix at peak effort (with static reduced-motion fallback), and inline non-closing model switcher with borderless search, up to 4 pinned favorites, and `1`–`4` keyboard shortcuts.
+- **8 interactive pixel whale tricks (`src/art.js`, `src/client.js`)**: Expanded click reactions from 3 to 8 (`spout`, `hop`, `wag`, `flip` 360° somersault, `dive` plunge & breach, `nuzzle`, `dash`, `sing`), added `star` and `drop` pixel particles matched to each action, anti-repeat selection, and a 5-click combo burst.
+- **Native sci-fi monochrome whale & dynamic sky upgrades (`src/space.js`)**: Layered DSH's animated monochrome sci-fi ASCII whale (`canvas[data-home-whale]`) with the upgraded 3-tier starfield by default (`starwhale`), added 4 selectable home background modes (including interactive ASCII star ripples), enlarged and accelerated 7 living parallax constellations with astronomical triangulation chords & rotating alpha reticles, and placed animated `01` binary surf-wake strictly along the lower pixel waterline + ephemeral pointer/click wake.
+
+### Improved
+- **Refined left sidebar (`src/theme.css`)**: Added obsidian/alabaster rail depth, architectural curved rim hairline beside the Windows titlebar content frame, frosted-glass `+ 新会话` button, hushed resting nav luminance, clean section dividers, and a signature `2px` whale-blue active indicator bar.
+- **Compact welcome stack**: Narrowed the hero stack to `388px` with borderless `3×2` metric pairs (including active `streak`), `7px` heatmap cells, and single-line real-session voyage milestones.
+- **Active chat & input polish**: Added typing frame-yield and 60fps sky pacing, subtle top scroll fade mask, minimalist `6px` scrollbars, and restrained `details` / `blockquote` styling.
+
+### Fixed
+- **Clipped 14px pixel search icon (`src/art.js`)**: Shifted the pixel magnifying glass outline from coordinate `11` to `10` so `shape-rendering="crispEdges"` no longer collapses right/bottom strokes at `14px` toolbar icon sizes.
+- **Sidebar selector persistence (`src/theme.css`)**: Switched sidebar rules from transient `[data-sidebar-animating]` to permanent semantic selectors scoped to expanded state (`:not([class*="_collapsed"])`).
+
 ## 2.2.0 (2026-12-26)
 
 ### Added

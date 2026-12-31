@@ -15,7 +15,7 @@ const code=`window.__ModuleLoader__.load({id:"dsh-pixel-tides",factory:require=>
 const React=require("react");
 const CSS_TEXT=${JSON.stringify(css)};
 ${modules.map(f=>read('src/'+f+'.js')).join('\n')}
-return {inject:['slots','theme','uiSession','uiSession.sessionStatus'],apply};
+return {inject:[],apply};
 }});`
 new Function('window',code)
 fs.writeFileSync('client.js',code)

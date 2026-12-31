@@ -6,15 +6,15 @@ import {fileURLToPath} from 'node:url'
 const dir=fileURLToPath(new URL('.',import.meta.url))
 const file=p=>fs.readFileSync(dir+p,'utf8')
 
-const state=new Function(file('src/state.js')+';return {classifyCalls,phaseOf,mood,summarizeSessions}')()
-const art=new Function(file('src/art.js')+';return {states,ACCESSORIES,frameSVG,particleSVG,miniScene,pickPetReaction}')()
+const state=new Function(file('src/state.js')+';return {classifyCalls,phaseOf,mood,summarizeSessions,voyageMilestone}')()
+const art=new Function(file('src/art.js')+';return {states,ACCESSORIES,PET_REACTIONS,PET_REACTION_POPS,PET_REACTION_DURATIONS,frameSVG,particleSVG,miniScene,pickPetReaction,playPetReaction,icon}')()
 const con88=new Function(file('src/constellations88.js')+';return {CONSTELLATIONS_88,CONSTELLATION_BY_ID,ZODIAC_SIGNS,ZODIAC_IDS,ZODIAC_BY_ID,formatRaDec,renderConstellationSVG}')()
 const insc=new Function(file('src/inscriptions.js')+';return {INSCRIPTIONS_88,NATAL_INSCRIPTIONS_12,getConstellationInscription,constellationGlyphSVG,ZODIAC_GLYPH_PATHS,ELEMENT_GLYPH_PATHS}')()
 const astro=new Function(
  'CONSTELLATIONS_88','CONSTELLATION_BY_ID','ZODIAC_SIGNS','getConstellationInscription','constellationGlyphSVG',
  file('src/astrology.js')+';return {ASTRO_WEIGHTS,ELEMENT_META,DAY_RULERS,MAJOR_ASPECTS,DEFAULT_NATAL,normalizeNatal,getNatalMaxDays,getNatalSunSign,computeJulianDay,computeSolarPosition,computeLunarPhase,getDayRuler,detectMajorAspect,generateDailyReading}'
 )(con88.CONSTELLATIONS_88,con88.CONSTELLATION_BY_ID,con88.ZODIAC_SIGNS,insc.getConstellationInscription,insc.constellationGlyphSVG)
-const space=new Function('CONSTELLATIONS_88','formatRaDec',file('src/space.js')+';return {SKY_THEMES,createSkyScene,constellationFloat,spawnShootingStar}')(con88.CONSTELLATIONS_88,con88.formatRaDec)
+const space=new Function('CONSTELLATIONS_88','formatRaDec',file('src/space.js')+';return {SKY_THEMES,createSkyScene,createRippleScene,constellationFloat,spawnShootingStar}')(con88.CONSTELLATIONS_88,con88.formatRaDec)
 
 test('v1.0.0 core preserved: nested live calls & mood precedence',()=>{
  assert.equal(state.classifyCalls([{name:'read_file',phase:'start',subCalls:[{name:'bash',phase:'start'}]}]),'coding')
@@ -87,15 +87,34 @@ test('whale animations & accessories preserved; theme previews converged to 2 th
   assert.match(markup,/viewBox="0 0 32 24"/)
   assert.match(markup,/class="tide-whale-hat"/)
  }
- for(const kind of ['heart','bubble','note','spark'])assert.match(art.particleSVG(kind),/class="tide-pop-svg"/)
+ for(const kind of ['heart','bubble','note','spark','star','drop'])assert.match(art.particleSVG(kind),/class="tide-pop-svg"/)
  assert.match(art.miniScene('midnight'),/class="mini-scene"/)
  assert.match(art.miniScene('dawn'),/class="mini-scene"/)
  // Dusk / ink theme completely removed: miniScene should not emit old Dusk sunset bands
  assert.ok(!art.miniScene('dawn').includes('#eb964d'))
  assert.ok(!art.miniScene('midnight').includes('#eb964d'))
- assert.equal(art.pickPetReaction(()=>0.1),'spout')
- assert.equal(art.pickPetReaction(()=>0.5),'hop')
- assert.equal(art.pickPetReaction(()=>0.9),'wag')
+ // Expanded 8 pixel-whale click reactions with anti-repeat selection and full choreography
+ assert.deepEqual(art.PET_REACTIONS,['spout','hop','wag','flip','dive','nuzzle','dash','sing'])
+ for(const r of art.PET_REACTIONS){
+  assert.ok(art.PET_REACTION_DURATIONS[r]>=600,`duration defined for ${r}`)
+  assert.ok(Array.isArray(art.PET_REACTION_POPS[r])&&art.PET_REACTION_POPS[r].length>=3,`particles mapped for ${r}`)
+  const animated=[]
+  const mockArt={querySelector(sel){return {animate(frames,opts){animated.push({sel,frames,opts});return {finished:Promise.resolve(),cancel(){}}}}}}
+  art.playPetReaction(mockArt,r,false,1)
+  assert.ok(animated.some(a=>a.sel==='.tide-whale-body'),`${r} animates body`)
+  assert.ok(animated.some(a=>a.sel==='.tide-whale-eye'),`${r} animates eye`)
+ }
+ for(const last of art.PET_REACTIONS){
+  for(const draw of [0,0.25,0.5,0.75,0.999]){
+   assert.notEqual(art.pickPetReaction(()=>draw,last),last,`pickPetReaction never repeats ${last}`)
+  }
+ }
+ // Search pixel icon uses non-collapsing coordinates (10, not 11) so 14px UI buttons keep right/bottom edges intact
+ assert.ok(!art.icon('search').includes('M11 3h1'), 'search icon avoids 14px crispEdges stroke collapse')
+ // Left sidebar refinement uses stable selectors and whale-blue active indicator
+ const cssSrc=file('src/theme.css')
+ assert.match(cssSrc,/\[class\*="_root"\]:has\(\[class\*="_newSessionRow"\]\):not\(\[class\*="_collapsed"\]\) button\[class\*="_newSession"\]/)
+ assert.match(cssSrc,/\[data-row-key\^="session:"\]\[class\*="_selected"\]::before/)
 })
 
 test('all 88 IAU constellations have Western metadata, frameless SVG (no outer ring), and 100 unique bilingual inscriptions',()=>{
@@ -356,33 +375,29 @@ test('starting work after a long idle period keeps the starfield in place',()=>{
  }
 })
 
-test('constellation companions float and tilt gently while the focal star keeps its original anchor',()=>{
- const times=Array.from({length:481},(_,i)=>i*.75)
+test('constellations cruise smoothly through deep space with living tilt and parallax wrap',()=>{
+ const times=Array.from({length:241},(_,i)=>i*.25)
+ // Companions cruise continuously across the sky width with smooth edge fade and living tilt
  for(const tier of [1,2]){
-  const boxSize=tier===2?158:110
-  const node={isFeatured:false,tier,phase:1.234+tier*.4,boxSize}
-  const amp=tier===2?Math.min(9,Math.max(5.5,boxSize*.045)):Math.min(5.5,Math.max(3.2,boxSize*.04))
-  const poses=times.map(t=>space.constellationFloat(node,t))
+  const boxSize=tier===2?168:124
+  const node={isFeatured:false,tier,cx:640,cy:320,phase:1.234+tier*.4,boxSize}
+  const poses=times.map(t=>space.constellationFloat(node,t,1280))
   for(const p of poses){
    assert.ok(Number.isFinite(p.x)&&Number.isFinite(p.y)&&Number.isFinite(p.angle))
-   assert.ok(Math.abs(p.x)<=amp*1.06+1e-9,`tier ${tier} horizontal drift stays gentle`)
-   assert.ok(Math.abs(p.y)<=amp*.72+1e-9,`tier ${tier} vertical drift stays gentle`)
-   assert.ok(Math.abs(p.angle)<=(tier===2?.0175:.0095)+1e-9,`tier ${tier} tilt stays barely perceptible`)
+   assert.ok(p.edgeFade>=0&&p.edgeFade<=1)
   }
   const spread=key=>Math.max(...poses.map(p=>p[key]))-Math.min(...poses.map(p=>p[key]))
-  assert.ok(spread('x')>1.5,`tier ${tier} companion visibly drifts horizontally`)
-  assert.ok(spread('y')>1.0,`tier ${tier} companion visibly drifts vertically`)
-  assert.ok(spread('angle')>(tier===2?.006:.002),`tier ${tier} companion has a slow living tilt`)
-  const later=poses.at(-1)
-  assert.ok(Math.hypot(later.x-poses[0].x,later.y-poses[0].y)>.05,`tier ${tier} motion is not static`)
+  assert.ok(spread('x')>200,`tier ${tier} companion cruises visibly across the sky`)
+  assert.ok(spread('y')>8,`tier ${tier} companion sways vertically`)
+  assert.ok(spread('angle')>(tier===2?.03:.018),`tier ${tier} companion tilts gracefully`)
  }
- const focal={isFeatured:true,tier:3,phase:.77,boxSize:230}
- for(const t of times.filter((_,i)=>i%19===0)){
-  const p=space.constellationFloat(focal,t)
-  assert.ok(Math.abs(p.x-Math.sin(t*.11+.77)*2.2)<1e-12)
-  assert.ok(Math.abs(p.y-Math.cos(t*.08+.77)*1.6)<1e-12)
-  assert.equal(p.angle,0,'the focal star stays upright')
- }
+ // Focal constellation glides smoothly in an orbital Lissajous drift with living tilt
+ const focal={isFeatured:true,tier:3,cx:920,cy:340,phase:.77,boxSize:250}
+ const fPoses=times.map(t=>space.constellationFloat(focal,t,1280))
+ const fSpread=key=>Math.max(...fPoses.map(p=>p[key]))-Math.min(...fPoses.map(p=>p[key]))
+ assert.ok(fSpread('x')>20,'focal constellation glides visibly horizontally')
+ assert.ok(fSpread('y')>12,'focal constellation glides visibly vertically')
+ assert.ok(fSpread('angle')>.03,'focal constellation carries a living orbital tilt')
  const spaceSrc=file('src/space.js')
  assert.ok(!/const driftX=Math\.sin\(time/.test(spaceSrc),'old shared constellation translation should be replaced')
  assert.match(spaceSrc,/const \[sx,sy\]=place\(pt\.x,pt\.y\)/,'stars are projected through the companion pose')
@@ -411,9 +426,9 @@ test('model slider exposes only the reasoning strengths actually supported by th
  assert.deepEqual(effortChoices(items[2]).map(c=>c.name),['默认','关闭','高','最大'])
  for(const width of [184,232,310,346]){
   assert.equal(sliderPosition(-10,width),0)
-  assert.equal(sliderPosition(11,width),0)
+  assert.equal(sliderPosition(8,width),0)
   assert.equal(sliderPosition(width/2,width),.5)
-  assert.equal(sliderPosition(width-11,width),1)
+  assert.equal(sliderPosition(width-8,width),1)
   assert.equal(sliderPosition(width+10,width),1)
  }
 })
@@ -423,12 +438,14 @@ test('slider switches models inline without exiting and adjusts only supported s
  let idx=0
  const h=(type,props,...children)=>({type,props:props||{},children:children.flat(Infinity).filter(c=>c!==null&&c!==undefined&&c!==false)})
  const React={
+  Fragment:Symbol('Fragment'),
   createElement:h,
   useState(init){const i=idx++;if(!(i in hooks))hooks[i]=typeof init==='function'?init():init;return [hooks[i],v=>{hooks[i]=typeof v==='function'?v(hooks[i]):v}]},
   useRef(init){const i=idx++;if(!(i in hooks))hooks[i]={current:init};return hooks[i]},
   useMemo(fn,deps){const i=idx++;if(!hooks[i]||deps.some((d,k)=>!Object.is(d,hooks[i].d[k])))hooks[i]={v:fn(),d:deps};return hooks[i].v},
   useCallback(fn,deps){return React.useMemo(()=>fn,deps)},
   useLayoutEffect(){idx++},
+  useEffect(){idx++},
   useSyncExternalStore(_,getSnap){idx++;return getSnap()}
  }
  const mount=new Function('React','h',file('src/models.js')+';return mountModelSlider')(React,h)
@@ -472,14 +489,15 @@ test('slider switches models inline without exiting and adjusts only supported s
  const findAll=(node,cls,out=[])=>{if(!node||typeof node!=='object')return out;if(node.props?.className===cls)out.push(node);(node.children||[]).forEach(c=>findAll(c,cls,out));return out}
  const textOf=node=>typeof node==='string'||typeof node==='number'?String(node):Array.isArray(node?.children)?node.children.map(textOf).join(''):''
 
- // Shows ONLY model name + exact 3 supported stops (no synthetic unsupported medium slot)
+ // Shows clean model name + animated strength header + exact 3 supported stops (no synthetic unsupported medium slot)
  let tree=renderTree()
  assert.equal(textOf(find(tree,'tide-model-name')),'DeepSeek-R1')
+ assert.equal(textOf(find(tree,'tide-level-current')),'高')
  assert.equal(find(tree,'tide-model-track').props['aria-valuemax'],2)
  assert.equal(find(tree,'tide-model-stops').children.length,3)
- assert.equal(find(tree,'tide-model-glints').children.length,5)
+ assert.equal(find(tree,'tide-effort-pixels'),null,'pixel matrix stays off below peak effort')
 
- // Clicking model name opens inline model picker; selecting a non-reasoning model stays mounted cleanly
+ // Clicking model name opens inline model picker; pin button & 1-4 shortcuts work without closing
  let stopCount=0
  find(tree,'tide-model-name').props.onClick({stopPropagation(){stopCount++}})
  tree=renderTree()
@@ -495,17 +513,18 @@ test('slider switches models inline without exiting and adjusts only supported s
  assert.equal(find(tree,'tide-model-track'),null,'no fake slider for non-reasoning model')
  assert.equal(textOf(find(tree,'tide-model-none')),'该模型不支持调节强度')
 
- // Dragging across supported stops previews and commits on release
+ // Dragging across supported stops previews peak pixel-flow matrix and commits on release
  snap={...snap,current:{provider:'deepseek-account',model:'m1',reasoningEffort:'high'}}
  tree=renderTree()
- const rect={left:0,top:0,right:232,bottom:24,width:232}
+ const rect={left:0,top:0,right:216,bottom:32,width:216}
  const trackEl={focus(){},setPointerCapture(){},getBoundingClientRect:()=>rect}
- find(tree,'tide-model-track').props.onPointerDown({isPrimary:true,button:0,pointerId:1,clientX:116,clientY:12,currentTarget:trackEl})
- find(tree,'tide-model-track').props.onPointerMove({pointerId:1,clientX:221,clientY:12,currentTarget:trackEl})
+ find(tree,'tide-model-track').props.onPointerDown({isPrimary:true,button:0,pointerId:1,clientX:108,clientY:16,currentTarget:trackEl})
+ find(tree,'tide-model-track').props.onPointerMove({pointerId:1,clientX:208,clientY:16,currentTarget:trackEl})
  tree=renderTree()
  assert.equal(find(tree,'tide-model-track').props['aria-valuetext'],'极高')
- assert.equal(textOf(find(tree,'tide-model-tip')),'极高')
- await find(tree,'tide-model-track').props.onPointerUp({pointerId:1,clientX:221,clientY:12,currentTarget:trackEl})
+ assert.equal(textOf(find(tree,'tide-level-current')),'极高')
+ assert.ok(find(tree,'tide-effort-pixels'),'peak effort mounts the 30fps shimmering pixel matrix canvas')
+ await find(tree,'tide-model-track').props.onPointerUp({pointerId:1,clientX:208,clientY:16,currentTarget:trackEl})
  assert.deepEqual(selected.at(-1),{provider:'deepseek-account',model:'m1',reasoningEffort:'xhigh'})
 
  // Keyboard ArrowLeft steps down; writer-held failure surfaces localized message
@@ -514,6 +533,13 @@ test('slider switches models inline without exiting and adjusts only supported s
  await find(tree,'tide-model-track').props.onKeyDown({key:'ArrowLeft',preventDefault(){},stopPropagation(){}})
  assert.deepEqual(selected.at(-1),{provider:'deepseek-account',model:'m1',reasoningEffort:'high'})
  assert.equal(failures.at(-1),'会话正在其他窗口使用')
+
+ // Reopen inline picker and verify keyboard shortcut '2' switches directly to second quick model
+ nextResult={ok:true}
+ find(tree,'tide-model-name').props.onClick({stopPropagation(){}})
+ tree=renderTree()
+ tree.props.onKeyDown({key:'2',target:null,preventDefault(){},stopPropagation(){}})
+ assert.deepEqual(selected.at(-1),{provider:'deepseek-official',model:'m2'})
 })
 
 test('slider mounts only inside the native model menu and skips restricted sessions',()=>{
@@ -536,10 +562,89 @@ test('slider mounts only inside the native model menu and skips restricted sessi
  assert.equal(render(entry.inject('readonly')),null)
  assert.deepEqual(seen,['normal','continuable'])
  assert.ok(!file('src/models.js').includes('conversation.input.dock'))
- assert.match(file('src/theme.css'),/@keyframes tide-slider-flow/)
- assert.match(file('src/theme.css'),/@keyframes tide-slider-wave/)
- assert.match(file('src/theme.css'),/\[data-tides-still\] \.tide-model-track \*[^}]*transition:none!important;animation:none!important/)
+ assert.match(file('src/theme.css'),/\.tide-effort-pixels/)
+ assert.match(file('src/theme.css'),/\.tide-ultra-fallback/)
+ assert.match(file('src/theme.css'),/\[data-tides-still\] \.tide-model-panel \*[^}]*transition:none!important;animation:none!important/)
  assert.ok(file('client.js').includes(file('src/models.js')))
+})
+
+test('native sci-fi ASCII whale layering, character ripples, magnetic pixel matrix, streak & chat polish work cleanly',()=>{
+ // 1. Default hero mode enables DSH's native monochrome sci-fi ASCII giant whale + defocused 01 binary mist + rich starfield
+ const clientSrc=file('src/client.js')
+ assert.match(clientSrc,/heroBg:'starwhale'/)
+ assert.match(clientSrc,/showNativeWhale=prefs\.heroBg==='starwhale'\|\|prefs\.heroBg==='native-whale'/)
+ assert.match(clientSrc,/toggleAttribute\('data-tides-native-whale',showNativeWhale\)/)
+ assert.match(clientSrc,/binaryMist:withBinaryMist/)
+ for(const theme of ['midnight','dawn']){
+  const rich=space.createSkyScene(1280,860,theme,{hero:true,binaryMist:true,ocean:true,constellations:true,bodies:true,density:55})
+  let rects=0,binaryDigits=0,arcs=0
+  const ctx={
+   fillStyle:'',strokeStyle:'',lineWidth:1,font:'',textAlign:'',textBaseline:'',globalAlpha:1,
+   fillRect(){rects++},
+   fillText(t){if(t==='0'||t==='1')binaryDigits++},
+   beginPath(){},moveTo(){},lineTo(){},arc(){arcs++},fill(){},stroke(){},
+   createLinearGradient(){return {addColorStop(){}}},
+   createRadialGradient(){return {addColorStop(){}}}
+  }
+  rich.setPointer({x:.66,y:.52})
+  rich.setPointer({x:.72,y:.54})
+  rich.addBinarySplash(820,440,2.0)
+  rich.draw(ctx,2.3,.016,[],[],0,false,'idle')
+  assert.ok(rects>(theme==='dawn'?280:650),`rich hero starfield should draw lush stars in ${theme}, got ${rects}`)
+  assert.ok(binaryDigits>=24,`waterline 01 binary wake + motion trail should emit 0/1 glyphs in ${theme}, got ${binaryDigits}`)
+ }
+
+ // 2. Celestial character ripples scene
+ for(const theme of ['midnight','dawn']){
+  const ripples=space.createRippleScene(960,640,theme)
+  ripples.addImpulse(.5,.5,1.0)
+  let glyphs=0
+  const ctx={font:'',textAlign:'',textBaseline:'',fillStyle:'',globalAlpha:1,fillText(){glyphs++}}
+  ripples.draw(ctx,1.4,false,1)
+  assert.ok(glyphs>100,`character ripples draws glyphs in ${theme}`)
+ }
+
+ // 3. Magnetic detent pull & 30fps peak pixel-flow canvas
+ const {effortMagnet,drawEffortPixelField}=new Function(file('src/models.js')+';return {effortMagnet,drawEffortPixelField}')()
+ assert.equal(effortMagnet(1),1)
+ assert.ok(effortMagnet(1.12)<1.12&&effortMagnet(1.12)>1,'magnet pulls smoothly toward nearest detent')
+ assert.ok(effortMagnet(0.88)>0.88&&effortMagnet(0.88)<1,'magnet pulls symmetrically from below')
+ for(const theme of ['midnight','dawn']){
+  let cells=0
+  const canvas={
+   width:432,height:40,
+   getContext(){return {
+    fillStyle:'',globalAlpha:1,
+    setTransform(){},clearRect(){},save(){},restore(){},beginPath(){},roundRect(){},clip(){},
+    fillRect(){cells++}
+   }}
+  }
+  drawEffortPixelField(canvas,1200,false,theme)
+  assert.ok(cells>100,`peak pixel matrix fills crisp 4-row grid in ${theme}`)
+ }
+
+ // 4. Streak calculation & astronomical voyage milestone grounded in real sessions
+ const now=new Date('2026-04-20T15:30:00')
+ const streakSnap={byId:{
+  s1:{id:'s1',updatedAt:new Date('2026-04-20T10:00:00').getTime(),cwd:'E:/DSH-Pixel'},
+  s2:{id:'s2',updatedAt:new Date('2026-04-19T14:00:00').getTime(),cwd:'E:/DSH-Pixel'},
+  s3:{id:'s3',updatedAt:new Date('2026-04-18T09:00:00').getTime(),cwd:'E:/DSH-Pixel'},
+  s4:{id:'s4',updatedAt:new Date('2026-04-16T11:00:00').getTime(),cwd:'E:/Other'}
+ }}
+ const summary=state.summarizeSessions(streakSnap,'all',now)
+ assert.equal(summary.streak,3)
+ assert.equal(summary.totalSessions,4)
+ assert.equal(state.voyageMilestone(0),null)
+ const ms=state.voyageMilestone(12)
+ assert.match(ms.text,/累计 12 次星航/)
+ assert.equal(ms.nextAt,15)
+
+ // 5. CSS rules for native monochrome sci-fi whale layering, 3x2 stats grid & chat micro-polish
+ const css=file('src/theme.css')
+ assert.match(css,/body\[data-tides\]:not\(\[data-tides-native-whale\]\) \[data-home-whale\]\{display:none\}/)
+ assert.match(css,/body\[data-tides\]\[data-tides-native-whale\] \[data-home-whale\]\{/)
+ assert.match(css,/\.tide-stats-grid\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/)
+ assert.match(css,/\[data-phase=active\] \[data-conversation-scroll\]\{[^}]*mask-image:linear-gradient/)
 })
 
 test('tour controls stay quiet at rest and the native model menu follows both themes',()=>{
@@ -548,7 +653,7 @@ test('tour controls stay quiet at rest and the native model menu follows both th
 
  assert.ok(!/onDblClick|['"]dblclick['"]/.test(clientSrc),'tour must not advance on an implicit double click')
  assert.match(clientSrc,/tour\?'星海巡游':'巡游星海'/)
- assert.match(clientSrc,/tour\?h\('span',\{className:'tide-tour-name'\},con\.zh\):null/,'idle tour hides the redundant star name')
+ assert.match(clientSrc,/tour\?h\('span',\{className:'tide-tour-name'\},en\?con\.en:con\.zh\):null/,'idle tour hides the redundant star name')
  assert.match(clientSrc,/InscriptionPlaque,\{reading,tour\}/,'touring syncs the inscription plaque live with the sky canvas')
  assert.match(clientSrc,/巡游预览/)
  assert.match(clientSrc,/用巡游按钮切换 88 星座/)
@@ -628,10 +733,85 @@ test('theme hygiene: Dusk completely removed, zero Chinese calendar remnants, ty
  assert.match(clientSrc,/resetPrefs\(\)/)
 })
 
-test('built client.js is self-contained and free of LunarLib',()=>{
+test('built client.js is self-contained, free of LunarLib and resilient across DSH versions',()=>{
  const built=file('./client.js')
  assert.ok(!built.includes('LunarLib'),'built client.js must not contain LunarLib')
  let exp
  new Function('window',built)({__ModuleLoader__:{load(m){exp=m.factory(name=>{assert.equal(name,'react');return {}})}}})
  assert.equal(typeof exp.apply,'function')
+ // Zero hard top-level Cordis service locks (never stalls if DSH renames uiSession.sessionStatus -> uiSession:sessionStatus)
+ assert.deepEqual(exp.inject,[])
+ const pkg=JSON.parse(file('package.json'))
+ assert.equal(pkg.engines.dsh,'>=0.3.0-rc.3','engines.dsh must not caret-lock 0.3.x and reject 0.4.x+')
+ assert.deepEqual(pkg.dsh.client.inject,['@deepseek-ai/dsh-client-ui-theme','@deepseek-ai/dsh-client-ui-renderer'])
+
+ // Verify apply(ctx) degrades gracefully with fallback tokens even if host theme/slots services are absent
+ const styleMap=new Map(),attrs=new Set(),dataset={},headChildren=[]
+ const fakeBody={
+  dataset,
+  style:{
+   fontSize:'',
+   setProperty(k,v){styleMap.set(k,v)},
+   removeProperty(k){styleMap.delete(k)}
+  },
+  toggleAttribute(k,on){if(on)attrs.add(k);else attrs.delete(k)},
+  removeAttribute(k){attrs.delete(k)}
+ }
+ const fakeDoc={
+  hidden:false,
+  head:{appendChild(el){headChildren.push(el)}},
+  body:fakeBody,
+  createElement(tag){return {tag,textContent:'',className:'',style:{setProperty(){}},setAttribute(){},removeAttribute(){},hasAttribute(){return false},remove(){}}},
+  getElementById(){return null},
+  querySelector(){return null},
+  addEventListener(){},removeEventListener(){}
+ }
+ const fakeWin={addEventListener(){},removeEventListener(){}}
+ let disposeFn=null,mod
+ const runInMock=new Function('window','document','localStorage','matchMedia','requestAnimationFrame','cancelAnimationFrame',built)
+ runInMock(Object.assign(fakeWin,{__ModuleLoader__:{load(m){mod=m.factory(()=>({}))}}}),fakeDoc,{getItem(){return null},setItem(){},removeItem(){}},()=>({matches:false,addEventListener(){},removeEventListener(){}}),()=>1,()=>{})
+ mod.apply({effect(fn){disposeFn=fn()}})
+ assert.equal(headChildren.length,1,'CSS stylesheet mounts even without host services')
+ assert.equal(dataset.tides,'midnight')
+ assert.equal(styleMap.get('--tide-bg'),'#000000','fallback tokens keep theme palette alive if ctx.theme is unavailable')
+ assert.ok(typeof disposeFn==='function')
+ disposeFn()
+ assert.equal(styleMap.has('--tide-bg'),false,'dispose cleans up fallback tokens cleanly')
+})
+
+test('poetic dual-theme names and full ZH/EN bilingual switching across settings, slider, sky & milestones',()=>{
+ const clientSrc=file('src/client.js')
+ // Poetic theme names in both Chinese and English
+ assert.match(clientSrc,/midnight:'玄夜星潮',dawn:'素昼晴汐'/)
+ assert.match(clientSrc,/midnight:'Nocturne Tide',dawn:'Alabaster Dawn'/)
+ assert.match(clientSrc,/lang:\['zh','en'\]/)
+ assert.match(clientSrc,/className:'tide-lang-seg'/)
+
+ // English voyage milestone & astrological reading copy
+ const enMs=state.voyageMilestone(12,'en')
+ assert.equal(enMs.text,'12 voyages · Sea of Tranquility')
+ assert.match(enMs.hint,/Mars Crossing/)
+ const reading=astro.generateDailyReading(new Date('2026-12-24T12:00:00'),{enabled:true,month:9,day:8})
+ assert.ok(reading.reasonSummaryEn&&!/[\u4e00-\u9fff]/.test(reading.reasonSummaryEn),'English reason summary contains no Chinese')
+ assert.ok(reading.connectionNoteEn&&!/[\u4e00-\u9fff]/.test(reading.connectionNoteEn),'English connection note contains no Chinese')
+
+ // Model slider effort labels localize cleanly to English
+ const {effortChoices,modelGroups}=new Function(file('src/models.js')+';return {effortChoices,modelGroups}')()
+ const groupsEn=modelGroups([{id:'deepseek-account',name:'Account',models:[{id:'m1',name:'DeepSeek',reasoning:{defaultEffort:'high',efforts:[{id:'low',name:'Low'},{id:'high',name:'High'},{id:'xhigh',name:'XHigh'}]}}]}],'en')
+ assert.equal(groupsEn[0].name,'DeepSeek Account')
+ assert.deepEqual(effortChoices(groupsEn[0].models[0],'high','en').map(x=>x.name),['Low','High','XHigh'])
+
+ // Sky canvas caption respects lang='en' (Latin/English only, no Chinese suffix)
+ const texts=[]
+ const sceneEn=space.createSkyScene(1280,860,'midnight',{
+  hero:true,lang:'en',starLabels:true,ocean:false,constellations:true,bodies:false,density:20,
+  dailyConstellation:con88.CONSTELLATION_BY_ID.Ori,dailyTier:2
+ })
+ sceneEn.draw({
+  fillStyle:'',strokeStyle:'',lineWidth:1,font:'',textAlign:'',textBaseline:'',globalAlpha:1,
+  fillRect(){},fillText(t){texts.push(t)},beginPath(){},moveTo(){},lineTo(){},arc(){},fill(){},stroke(){},
+  createLinearGradient(){return {addColorStop(){}}},createRadialGradient(){return {addColorStop(){}}}
+ },2,.016,[],[],0,false,'idle')
+ assert.ok(texts.some(t=>t.includes('ORION')),'English sky renders constellation caption')
+ assert.ok(texts.every(t=>!/[\u4e00-\u9fff]/.test(t)),'English sky caption contains no Chinese characters')
 })

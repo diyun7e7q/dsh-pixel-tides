@@ -22,6 +22,7 @@ const WHALE_EYE_SHUT='M17 12H20V13H17Z'
 
 const ACCESSORIES=['none','crown','shades','helmet','scarf']
 const ACCESSORY_LABELS={none:'原生',crown:'小皇冠',shades:'像素墨镜',helmet:'宇航头盔',scarf:'暖围巾'}
+const ACCESSORY_LABELS_EN={none:'Classic',crown:'Crown',shades:'Shades',helmet:'Helmet',scarf:'Scarf'}
 
 function whaleCosmetic(cosmetic='none'){
  if(cosmetic==='crown'){
@@ -90,6 +91,12 @@ function particleSVG(kind){
  }else if(kind==='note'){
   const c='#d4b26a'
   r(4,1,4,1,c);r(4,2,1,5,c);r(7,2,1,4,c);r(2,6,3,2,c);r(5,5,3,2,c)
+ }else if(kind==='star'){
+  const c='#d4b26a',hi='#f7ebd0',core='#ffffff'
+  r(4,0,1,9,c);r(0,4,9,1,c);r(3,3,3,3,hi);r(4,4,1,1,core)
+ }else if(kind==='drop'){
+  const c='#5c7bff',hi='#dfe6ff'
+  r(4,1,1,1,c);r(3,2,3,2,c);r(2,4,5,3,c);r(3,7,3,1,c);r(3,4,1,2,hi)
  }else{
   const c='#b8b8b8',hi='#ffffff'
   r(3,3,3,3,hi);r(2,4,1,1,c);r(6,4,1,1,c);r(4,2,1,1,c);r(4,6,1,1,c)
@@ -97,16 +104,36 @@ function particleSVG(kind){
  return svg('tide-pop-svg')
 }
 
-const PET_REACTION_DURATIONS={spout:1050,hop:680,wag:900}
+const PET_REACTIONS=['spout','hop','wag','flip','dive','nuzzle','dash','sing']
+const PET_REACTION_POPS={
+ spout:['drop','bubble','spark'],
+ hop:['spark','bubble','star'],
+ wag:['note','spark','bubble'],
+ flip:['star','spark','drop'],
+ dive:['drop','bubble','spark'],
+ nuzzle:['heart','heart','spark'],
+ dash:['spark','star','bubble'],
+ sing:['note','note','bubble']
+}
+const PET_REACTION_DURATIONS={
+ spout:1050,hop:680,wag:900,flip:860,dive:1080,nuzzle:960,dash:820,sing:1120
+}
 const PET_REACTION_POSES={
  hop:[[0,0,0,0,1,1],[.12,0,1,0,1.09,.84],[.29,0,-8,-5,.94,1.07],[.47,0,-10,-3,1,1],[.72,0,0,0,1.1,.86],[.86,0,-2,0,.98,1.02],[1,0,0,0,1,1]],
  spout:[[0,0,0,0,1,1],[.16,0,1,-3,1.05,.93],[.32,0,-2,3,.98,1.02],[.58,0,-1,0,1,1],[.8,0,0,0,1,1],[1,0,0,0,1,1]],
  wag:[[0,0,0,0,1,1],[.2,-1,0,-3,1,1],[.4,1,0,3,1,1],[.6,-1,0,-2,1,1],[.8,1,0,2,1,1],[1,0,0,0,1,1]],
+ flip:[[0,0,0,0,1,1],[.14,0,2,0,1.12,.82],[.30,0,-10,-90,.96,1.06],[.46,0,-13,-180,1,1],[.62,0,-10,-270,.96,1.06],[.78,0,-2,-360,1.04,.94],[.88,0,1,-360,1.09,.88],[1,0,0,-360,1,1]],
+ dive:[[0,0,0,0,1,1],[.16,-1,-2,-18,1.03,.96],[.36,-3,5,-26,.94,1.06],[.50,-4,6,-14,.96,1.04],[.68,0,-9,14,.95,1.07],[.82,1,-4,6,1.04,.94],[.92,0,1,-2,1.08,.90],[1,0,0,0,1,1]],
+ nuzzle:[[0,0,0,0,1,1],[.16,-2,0,-9,1.04,.95],[.34,2,1,9,1.05,.94],[.54,-2,0,-8,1.04,.95],[.74,2,0,7,1.03,.96],[.90,-1,0,-3,1.01,.99],[1,0,0,0,1,1]],
+ dash:[[0,0,0,0,1,1],[.18,4,1,4,1.07,.91],[.40,-11,-1,-3,1.13,.87],[.58,-12,-2,11,.94,1.08],[.76,-5,0,-4,1.03,.96],[.90,-1,0,2,1.01,.99],[1,0,0,0,1,1]],
+ sing:[[0,0,0,0,1,1],[.18,0,-2,10,.98,1.03],[.36,-1,-5,13,1.02,.98],[.54,1,-2,7,.99,1.02],[.72,-1,-5,12,1.02,.98],[.88,0,-1,5,1,1],[1,0,0,0,1,1]]
 }
 
-function pickPetReaction(random=Math.random){
+function pickPetReaction(random=Math.random,last=null){
+ const pool=last&&PET_REACTIONS.includes(last)?PET_REACTIONS.filter(r=>r!==last):PET_REACTIONS
  const draw=random()
- return draw<1/3?'spout':draw<2/3?'hop':'wag'
+ const idx=Math.max(0,Math.min(pool.length-1,Math.floor(draw*pool.length)))
+ return pool[idx]
 }
 
 function playPetReaction(art,reaction,reducedMotion,speed=1){
@@ -127,7 +154,8 @@ function playPetReaction(art,reaction,reducedMotion,speed=1){
    animate('eye',[{opacity:0},{opacity:0}],'linear',200)
    animate('eye-shut',[{opacity:1},{opacity:1}],'linear',200)
   }else{
-   animate('body',PET_REACTION_POSES[reaction].map(([offset,x,y,angle,sx,sy])=>({
+   const poses=PET_REACTION_POSES[reaction]||PET_REACTION_POSES.hop
+   animate('body',poses.map(([offset,x,y,angle,sx,sy])=>({
     offset,transform:`translate(${x}px, ${y}px) rotate(${angle}deg) scale(${sx}, ${sy})`
    })))
    if(reaction==='hop'){
@@ -145,14 +173,41 @@ function playPetReaction(art,reaction,reducedMotion,speed=1){
       {opacity:0,offset:1}
      ],'steps(4, end)')
     }
+   }else if(reaction==='flip'){
+    animate('tail',[{transform:'rotate(0deg)'},{transform:'rotate(-18deg)',offset:.2},{transform:'rotate(16deg)',offset:.55},{transform:'rotate(-8deg)',offset:.82},{transform:'rotate(0deg)'}],'steps(4, end)')
+    animate('fin',[{transform:'translateY(0)'},{transform:'translateY(-2px)',offset:.35},{transform:'translateY(1px)',offset:.7},{transform:'translateY(0)'}],'steps(3, end)')
+   }else if(reaction==='dive'){
+    animate('tail',[{transform:'rotate(0deg)'},{transform:'rotate(-20deg)',offset:.22},{transform:'rotate(14deg)',offset:.58},{transform:'rotate(-12deg)',offset:.8},{transform:'rotate(0deg)'}],'steps(4, end)')
+    animate('spout-stem',[{opacity:0,offset:0},{opacity:0,offset:.61},{opacity:1,offset:.63},{opacity:1,offset:.78},{opacity:0,offset:.85},{opacity:0,offset:1}],'steps(1, end)')
+    for(const [part,x,y] of [['left',-4,1],['right',4,1],['top',0,-2]]){
+     animate('spout-'+part,[
+      {opacity:0,transform:'translate(0, 0)',offset:0},
+      {opacity:0,transform:'translate(0, 0)',offset:.63},
+      {opacity:1,transform:'translate(0, 0)',offset:.66},
+      {opacity:1,transform:`translate(${x}px, ${-3+y}px)`,offset:.8},
+      {opacity:0,transform:`translate(${x*1.4}px, ${y+2}px)`,offset:.94},
+      {opacity:0,offset:1}
+     ],'steps(3, end)')
+    }
+   }else if(reaction==='nuzzle'){
+    animate('tail',[{transform:'rotate(0deg)'},{transform:'rotate(-11deg)',offset:.25},{transform:'rotate(11deg)',offset:.55},{transform:'rotate(-8deg)',offset:.82},{transform:'rotate(0deg)'}],'steps(3, end)')
+    animate('fin',[{transform:'translateY(0)'},{transform:'translateY(-2px)',offset:.2},{transform:'translateY(0)',offset:.4},{transform:'translateY(-2px)',offset:.65},{transform:'translateY(0)'}],'steps(2, end)')
+   }else if(reaction==='dash'){
+    animate('tail',[{transform:'rotate(0deg)'},{transform:'rotate(14deg)',offset:.16},{transform:'rotate(-22deg)',offset:.34},{transform:'rotate(16deg)',offset:.52},{transform:'rotate(-12deg)',offset:.72},{transform:'rotate(0deg)'}],'steps(3, end)')
+    animate('fin',[{transform:'translateY(0)'},{transform:'translateY(1px)',offset:.38},{transform:'translateY(-2px)',offset:.6},{transform:'translateY(0)'}],'steps(3, end)')
+   }else if(reaction==='sing'){
+    animate('tail',[{transform:'rotate(0deg)'},{transform:'rotate(-9deg)',offset:.25},{transform:'rotate(9deg)',offset:.55},{transform:'rotate(-7deg)',offset:.8},{transform:'rotate(0deg)'}],'steps(3, end)')
+    animate('fin',[{transform:'translateY(0)'},{transform:'translateY(-2px)',offset:.18},{transform:'translateY(0)',offset:.36},{transform:'translateY(-2px)',offset:.54},{transform:'translateY(0)',offset:.72},{transform:'translateY(-2px)',offset:.88},{transform:'translateY(0)'}],'steps(2, end)')
    }else{
     animate('tail',[{transform:'rotate(0deg)'},{transform:'rotate(-17deg)',offset:.2},{transform:'rotate(11deg)',offset:.4},{transform:'rotate(-14deg)',offset:.6},{transform:'rotate(9deg)',offset:.8},{transform:'rotate(0deg)'}],'steps(3, end)')
     animate('fin',[{transform:'translateY(0)'},{transform:'translateY(-2px)',offset:.22},{transform:'translateY(0)',offset:.4},{transform:'translateY(-1px)',offset:.6},{transform:'translateY(0)'}],'steps(2, end)')
    }
-   const blinkStart=reaction==='spout'?.23:reaction==='wag'?.08:.66
-   const blinkEnd=reaction==='spout'?.73:reaction==='wag'?.3:.83
-   animate('eye',[{opacity:1,offset:0},{opacity:0,offset:blinkStart},{opacity:1,offset:blinkEnd},{opacity:1,offset:1}],'steps(1, end)')
-   animate('eye-shut',[{opacity:0,offset:0},{opacity:1,offset:blinkStart},{opacity:0,offset:blinkEnd},{opacity:0,offset:1}],'steps(1, end)')
+   const blinkWindow={
+    spout:[.23,.73],wag:[.08,.3],hop:[.66,.83],flip:[.26,.74],
+    dive:[.24,.62],nuzzle:[.08,.90],dash:[.16,.44],sing:[.16,.78]
+   }[reaction]||[.66,.83]
+   animate('eye',[{opacity:1,offset:0},{opacity:0,offset:blinkWindow[0]},{opacity:1,offset:blinkWindow[1]},{opacity:1,offset:1}],'steps(1, end)')
+   animate('eye-shut',[{opacity:0,offset:0},{opacity:1,offset:blinkWindow[0]},{opacity:0,offset:blinkWindow[1]},{opacity:0,offset:1}],'steps(1, end)')
   }
  }catch(e){
   for(const anim of animations)anim.cancel()
@@ -171,7 +226,7 @@ function icon(n,size=18){
  const path=(...pts)=>{for(let i=2;i<pts.length;i+=2)line(...pts.slice(i-2,i+2))}
  switch(n){
  case 'new':case 'plus':line(2,7,13,7,2);line(7,2,7,13,2);break
- case 'search':outline(2,2,11,11);r(3,3,1,1,c);r(10,3,1,1,c);r(10,10,1,1,c);r(3,10,1,1,c);line(10,10,13,13,2);break
+ case 'search':outline(2,2,10,10);r(3,3,1,1,c);r(9,3,1,1,c);r(9,9,1,1,c);r(3,9,1,1,c);line(10,10,13,13,2);break
  case 'plugin':path(2,4,5,4,5,2,6,1,8,1,9,2,9,4,12,4,12,7,14,7,15,8,15,9,14,10,12,10,12,14,8,14,8,12,7,11,6,11,5,12,5,14,2,14,2,10,4,10,4,8,2,8,2,4);break
  case 'clock':path(5,1,10,1,14,5,14,10,10,14,5,14,1,10,1,5,5,1);path(7,4,7,8,10,10);break
  case 'more':for(let i of [2,7,12])r(i,7,2,2,c);break
