@@ -3,13 +3,15 @@ import {fileURLToPath} from 'node:url'
 process.chdir(fileURLToPath(new URL('.',import.meta.url)))
 const read=n=>fs.readFileSync(n,'utf8')
 const font=fs.readFileSync('src/ArkPixel12.woff2').toString('base64')
+const paletteCss=new Function(read('src/palettes.js')+';return buildPaletteCss()')()
 const waitIcon=new Function(read('src/art.js')+';return accessory("waiting",0)')()
 const waiting='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 52 24"><g transform="translate(0 0)">'+waitIcon+'</g><g transform="translate(20 0)">'+read('whale.svg')+'</g></svg>'
 const css=read('src/theme.css')
+ .replace('%%palettes%%',paletteCss)
  .replace('%%wait%%',encodeURIComponent(waiting))
  .replace('%%font%%',font)
  .replaceAll('%%logo%%',encodeURIComponent(read('whale.svg')).replaceAll("'",'%27'))
-const modules=['art','constellations88','inscriptions','astrology','space','state','models','client']
+const modules=['palettes','art','constellations88','inscriptions','astrology','space','state','models','client']
 const code=`window.__ModuleLoader__.load({id:"dsh-pixel-tides",factory:require=>{
 "use strict";
 const React=require("react");

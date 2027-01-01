@@ -257,7 +257,6 @@ function icon(n,size=18){
 }
 
 const states=['idle','thinking','reading','coding','searching','waiting','done','sleep','error']
-const labels=['待机','思考','阅读','编程','搜索','等待授权','完成','休眠','异常']
 
 function accessory(state,f){
  const {rect:r,svg}=grid(20,24)
@@ -306,10 +305,10 @@ function frameSVG(state,f,cosmetic='none'){
 function miniScene(which){
  const {rect:r,svg}=grid(64,34)
  if(which==='dawn'){
-  // Pure White Minimalist (#ffffff): champagne pixel sun, mist silver/slate stars (zero bright blue), pale shimmer
-  r(49,5,4,4,'#dec89a');r(50,3,2,1,'#bfa46f');r(50,10,2,1,'#bfa46f');r(47,6,1,2,'#bfa46f');r(54,6,1,2,'#bfa46f')
-  for(const [x,y,c] of [[10,7,'#a6aeb9'],[16,10,'#56606e'],[21,6,'#a6aeb9'],[30,8,'#14171c'],[29,8,'#c4aa78'],[31,8,'#c4aa78'],[30,7,'#c4aa78'],[30,9,'#c4aa78'],[40,12,'#56606e']])r(x,y,1,1,c)
-  for(const [x,y,w] of [[8,28,7],[24,29,9],[45,27,10],[47,29,6],[49,31,3]])r(x,y,w,1,'#d4d8df')
+  // Pure White Minimalist (#ffffff): crisp platinum-silver morning sun & cool obsidian/silver stars (zero yellow cast)
+  r(49,5,4,4,'#eef2f9');r(50,3,2,1,'#8c9bb5');r(50,10,2,1,'#8c9bb5');r(47,6,1,2,'#8c9bb5');r(54,6,1,2,'#8c9bb5')
+  for(const [x,y,c] of [[10,7,'#8a9ab2'],[16,10,'#4c5a72'],[21,6,'#8a9ab2'],[30,8,'#151b26'],[29,8,'#8c9bb5'],[31,8,'#8c9bb5'],[30,7,'#8c9bb5'],[30,9,'#8c9bb5'],[40,12,'#4c5a72']])r(x,y,1,1,c)
+  for(const [x,y,w] of [[8,28,7],[24,29,9],[45,27,10],[47,29,6],[49,31,3]])r(x,y,w,1,'#cdd6e4')
  }else{
   // Pure OLED Black (#000000): white crescent moon, 3-tier starfield with sharp focal star & water reflection
   for(const [x,y] of [[50,5],[51,5],[49,6],[50,6],[48,7],[49,7],[48,8],[49,8],[48,9],[49,9],[49,10],[50,10],[50,11],[51,11]])r(x,y,1,1,'#f4f5f7')

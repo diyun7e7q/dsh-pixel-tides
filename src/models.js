@@ -30,9 +30,14 @@ function effortChoices(choice,currentEffort,lang='zh'){
  const levels=reasoning.efforts.filter(e=>!hideOff||e.id!=='off'||e.id===reasoning.defaultEffort||e.id===currentEffort)
  const result=levels.map(e=>{
   const name=e.name||e.id
+  const idKey=String(e.id??'').toLowerCase()
+  const nameKey=String(name).toLowerCase()
+  const label=lang==='en'
+   ?(dict[idKey]||dict[nameKey]||name)
+   :(dict[nameKey]||(name===e.id?dict[idKey]:name)||name)
   return {
    id:e.id,
-   name:dict[String(name).toLowerCase()]||name,
+   name:label,
    selection:{provider,model,reasoningEffort:e.id}
   }
  })
@@ -41,8 +46,8 @@ function effortChoices(choice,currentEffort,lang='zh'){
 }
 
 function sliderPosition(x,width){
- // The 16px architectural thumb's center stops 8px inside each end of the track.
- return Math.min(1,Math.max(0,(x-8)/Math.max(1,width-16)))
+ // The 14px architectural thumb's center stops 7px inside each end of the track.
+ return Math.min(1,Math.max(0,(x-7)/Math.max(1,width-14)))
 }
 
 // Tactile magnetic detent pull (adapted from zanwei/claude-model-selector & zkforge/dsh-claude-desktop-theme, MIT).
@@ -72,32 +77,48 @@ function savePins(pins){
  return clean
 }
 
-// Peak-tier 30fps shimmering pixel matrix (adapted from zanwei/claude-model-selector & zkforge/dsh-claude-desktop-theme, MIT).
+// Dynamic 30fps shimmering pixel-energy matrix across ALL effort tiers:
+//   - Low -> High: flowing Starlight-Tide pixel stream scaled to the live thumb position
+//   - Peak (XHigh/Max): full-rail Claude-inspired cosmic plasma pixel matrix with sweeping waves & sparks
 const PIXEL_FLOW_PALETTES={
  midnight:{
-  leftColor:[80,78,88],
-  deepViolet:[150,116,196],
-  deepMid:[150,128,196],
-  midPurple:[162,140,204],
-  softMid:[162,152,204],
-  softLilac:[174,164,206],
-  paleCool:[184,174,206],
-  highlightColor:[200,188,224],
-  peakColor:[224,214,244]
+  // Base starlight-tide stream (matches Nocturne Tide whale-blue + starlight silver)
+  tideBg:[18,22,34],
+  tideDeep:[48,74,168],
+  tideMid:[78,112,235],
+  tideBright:[132,168,255],
+  tideSpark:[236,244,255],
+  // Peak overdrive cosmic plasma (vibrant Claude violet-indigo + electric cyan-white sparks)
+  leftColor:[42,36,68],
+  deepViolet:[114,76,226],
+  deepMid:[136,88,242],
+  midPurple:[164,104,252],
+  softMid:[144,126,252],
+  softLilac:[188,132,255],
+  paleCool:[118,176,255],
+  highlightColor:[226,204,255],
+  peakColor:[255,250,255]
  },
  dawn:{
-  leftColor:[214,210,218],
-  deepViolet:[156,120,192],
-  deepMid:[156,132,192],
-  midPurple:[168,144,204],
-  softMid:[168,156,204],
-  softLilac:[180,168,204],
-  paleCool:[192,180,204],
-  highlightColor:[216,204,228],
-  peakColor:[236,228,246]
+  // Base starlight-tide stream (crisp sapphire-ink + cool platinum-silver glints on alabaster)
+  tideBg:[234,237,244],
+  tideDeep:[88,114,224],
+  tideMid:[114,142,246],
+  tideBright:[158,180,255],
+  tideSpark:[250,252,255],
+  // Peak overdrive crystalline amethyst-sapphire aurora on pure white
+  leftColor:[218,212,238],
+  deepViolet:[118,82,222],
+  deepMid:[138,94,238],
+  midPurple:[162,108,248],
+  softMid:[132,126,244],
+  softLilac:[184,136,252],
+  paleCool:[112,162,248],
+  highlightColor:[232,216,255],
+  peakColor:[255,252,255]
  }
 }
-function drawEffortPixelField(canvas,elapsedMs,reduced,themeKey){
+function drawEffortPixelField(canvas,elapsedMs,reduced,themeKey,opts={}){
  const ctx=canvas.getContext?.('2d')
  if(!ctx||!canvas.width||!canvas.height)return
  const ratio=Math.min((typeof window!=='undefined'&&window.devicePixelRatio)||1,2)
@@ -109,24 +130,35 @@ function drawEffortPixelField(canvas,elapsedMs,reduced,themeKey){
  const mix=(a,b,t)=>a+(b-a)*t
  const mixRgb=(a,b,t)=>`rgb(${Math.round(mix(a[0],b[0],t))} ${Math.round(mix(a[1],b[1],t))} ${Math.round(mix(a[2],b[2],t))})`
 
- const pal=PIXEL_FLOW_PALETTES[themeKey==='dawn'?'dawn':'midnight']
- const tones=[
+ const isDawn=themeKey==='dawn'
+ const pal=PIXEL_FLOW_PALETTES[isDawn?'dawn':'midnight']
+ const progress=clamp(typeof opts.progress==='number'?opts.progress:1,0,1)
+ const peakMix=clamp(typeof opts.peakMix==='number'?opts.peakMix:(opts.peak===false?0:1),0,1)
+ const dragBoost=opts.dragging?1:0
+ const snapPulse=clamp(typeof opts.snapPulse==='number'?opts.snapPulse:0,0,1)
+ const thumbNx=(7+progress*Math.max(1,w-14))/Math.max(1,w)
+
+ const peakTones=[
   pal.deepViolet,pal.deepViolet,pal.deepMid,pal.deepMid,
-  pal.midPurple,pal.midPurple,pal.midPurple,
-  pal.softMid,pal.softMid,pal.softLilac,pal.paleCool
+  pal.midPurple,pal.midPurple,pal.softMid,
+  pal.softLilac,pal.softLilac,pal.paleCool,pal.midPurple
  ]
- const reveal=reduced?1:smooth(0,1,elapsedMs/1000)
- const frontier=1-reveal
- const cell=w<280?5:6,gap=1.1
+ const cell=h<=19?4.35:(w<250?4.5:5),gap=.95
  const cols=Math.ceil(w/cell),rows=Math.ceil(h/cell)
- const rawFlow=elapsedMs/4000
+ // Peak flows energetically right-to-left & waves forward; non-peak starlight streams toward the thumb
+ const speedScale=1+dragBoost*.65+peakMix*.55
+ const rawFlow=(elapsedMs*speedScale)/2200
  const flowCycle=Math.floor(rawFlow)
  const easedFlow=flowCycle+smooth(0,1,rawFlow-flowCycle)
+ const tideFlow=(elapsedMs*(.55+progress*.85+dragBoost*.9))/1800
+ const sweepBand=(elapsedMs/1700)%1.4-.2
+ const reveal=reduced?1:smooth(0,1,(opts.peakElapsedMs??elapsedMs)/520)
+ const frontier=1-reveal
 
  ctx.save?.()
  if(typeof ctx.beginPath==='function'&&typeof ctx.clip==='function'){
   ctx.beginPath()
-  if(typeof ctx.roundRect==='function')ctx.roundRect(0,0,w,h,6)
+  if(typeof ctx.roundRect==='function')ctx.roundRect(0,0,w,h,7)
   else if(typeof ctx.rect==='function')ctx.rect(0,0,w,h)
   ctx.clip()
  }
@@ -135,78 +167,111 @@ function drawEffortPixelField(canvas,elapsedMs,reduced,themeKey){
   for(let col=0;col<cols;col++){
    const x=col*cell,y=row*cell
    const nx=(x+cell*.5)/Math.max(1,w)
-   const revA=smooth(frontier-.1,frontier+.07,nx)
-   if(revA<=.002)continue
-
-   const purpleAmt=smooth(.1,.88,nx)
-   const fieldInt=smooth(.04,.38,nx)
-   const depthBias=smooth(.35,.95,nx)
-
    const baseHash=Math.abs(Math.sin(col*12.9898+row*78.233)*43758.5453)%1
    const tempoHash=Math.abs(Math.sin(col*7.13+row*19.41)*19341.731)%1
    const phaseHash=Math.abs(Math.sin(col*31.17+row*11.93)*28437.123)%1
    const chromaHash=Math.abs(Math.sin(col*9.47+row*67.13)*15823.917)%1
 
-   const period=500+tempoHash*1500
-   const localT=elapsedMs+phaseHash*period
-   const cycle=Math.floor(localT/period)
-   const cycleProg=(localT%period)/period
-   const cycleHash=Math.abs(Math.sin(col*17.17+row*41.73+cycle*13.11)*24634.6345)%1
-   const widthHash=Math.abs(Math.sin(col*5.37+row*29.11+cycle*7.43)*17391.443)%1
+   // --- Layer A: Starlight-Tide Pixel Stream (active up to the thumb on Low / Medium / High) ---
+   const insideFill=1-smooth(thumbNx-.02,thumbNx+.035,nx)
+   const aheadAmbient=peakMix<=.01?(isDawn?.14:.18)*(1-smooth(thumbNx,thumbNx+.35,nx)):0
+   let tideAlpha=0
+   let tideCol=pal.tideMid
+   if(insideFill>.01||aheadAmbient>.01){
+    const streamWave=Math.pow(.5+.5*Math.sin((nx*7.5-tideFlow*2.4+row*.35+baseHash*.4)*Math.PI*2),2.6)
+    const glintWave=Math.pow(.5+.5*Math.sin((elapsedMs*.0042*(.7+tempoHash)+phaseHash*6.28)),4.5)
+    const nearThumb=Math.exp(-Math.pow((nx-thumbNx)/.11,2))
+    const gradT=clamp(nx/Math.max(.08,thumbNx),0,1)
+    const baseBlend=gradT<.55
+     ?[mix(pal.tideDeep[0],pal.tideMid[0],gradT/.55),mix(pal.tideDeep[1],pal.tideMid[1],gradT/.55),mix(pal.tideDeep[2],pal.tideMid[2],gradT/.55)]
+     :[mix(pal.tideMid[0],pal.tideBright[0],(gradT-.55)/.45),mix(pal.tideMid[1],pal.tideBright[1],(gradT-.55)/.45),mix(pal.tideMid[2],pal.tideBright[2],(gradT-.55)/.45)]
+    const sparkAmt=clamp(streamWave*.46+glintWave*(.34+progress*.32)+nearThumb*(.42+dragBoost*.28+snapPulse*.45),0,1)
+    tideCol=sparkAmt>.72
+     ?[mix(baseBlend[0],pal.tideSpark[0],.82),mix(baseBlend[1],pal.tideSpark[1],.82),mix(baseBlend[2],pal.tideSpark[2],.82)]
+     :[mix(baseBlend[0],pal.tideBright[0],sparkAmt*.65),mix(baseBlend[1],pal.tideBright[1],sparkAmt*.65),mix(baseBlend[2],pal.tideBright[2],sparkAmt*.65)]
+    const energyFloor=.42+progress*.34+nearThumb*.24
+    tideAlpha=insideFill>aheadAmbient
+     ?insideFill*clamp(energyFloor+streamWave*.28+glintWave*.20+snapPulse*.25,0,1)
+     :aheadAmbient*(.45+.55*glintWave)
+   }
 
-   const pulseCenter=.2+cycleHash*.55
-   const pulseWidth=.09+widthHash*.08
-   const pulseDist=(cycleProg-pulseCenter)/pulseWidth
-   const pulseEnv=Math.exp(-pulseDist*pulseDist*1.45)
-   const irregular=pulseEnv*(cycleHash>.12?1:.26)
+   // --- Layer B: Peak Cosmic Plasma Overdrive (ignites full rail smoothly when peakMix > 0) ---
+   let peakAlpha=0
+   let peakRgb=pal.midPurple
+   if(peakMix>.005){
+    const revA=smooth(frontier-.12,frontier+.08,nx)
+    if(revA>.002){
+     const purpleAmt=smooth(.03,.76,nx)
+     const fieldInt=smooth(0,.22,nx)*.88+.18
+     const depthBias=smooth(.22,.96,nx)
 
-   const flowCoord=(nx+easedFlow)*9
-   const flowIdx=Math.floor(flowCoord)
-   const flowProg=smooth(0,1,flowCoord-flowIdx)
-   const fA=Math.abs(Math.sin(flowIdx*18.31+row*37.17)*19283.173)%1
-   const fB=Math.abs(Math.sin((flowIdx+1)*18.31+row*37.17)*19283.173)%1
-   const clusterGate=smooth(.46,.84,mix(fA,fB,flowProg))
-   const wavePhase=(nx+easedFlow+row*.06+baseHash*.02)*Math.PI*2
-   const dirWave=Math.pow(.5+.5*Math.cos(wavePhase),5)
-   const dirFlow=Math.max(clusterGate,dirWave*.62)
-   const flicker=Math.max(irregular*(.48+dirFlow*.58),dirFlow*(.38+baseHash*.28))
+     const period=380+tempoHash*1100
+     const localT=elapsedMs*speedScale+phaseHash*period
+     const cycle=Math.floor(localT/period)
+     const cycleProg=(localT%period)/period
+     const cycleHash=Math.abs(Math.sin(col*17.17+row*41.73+cycle*13.11)*24634.6345)%1
+     const widthHash=Math.abs(Math.sin(col*5.37+row*29.11+cycle*7.43)*17391.443)%1
 
-   const revGlow=reveal<.995
-    ?Math.exp(-((nx-frontier)**2)/.012)*(1-smooth(.7,1,reveal))
-    :0
-   const lightAmt=Math.max(flicker,revGlow*(.4+baseHash*.4))
+     const pulseCenter=.22+cycleHash*.56
+     const pulseWidth=.10+widthHash*.09
+     const pulseDist=(cycleProg-pulseCenter)/pulseWidth
+     const pulseEnv=Math.exp(-pulseDist*pulseDist*1.35)
+     const irregular=pulseEnv*(cycleHash>.10?1:.32)
 
-   const peakHi=lightAmt>.4&&irregular>.16&&cycleHash>.26&&clusterGate>.04
-   const hotHi=lightAmt>.68&&irregular>.3&&cycleHash>.48&&clusterGate>.12
-   const hiAmt=peakHi?.97:clamp(lightAmt*(.44+cycleHash*.3),0,.64)
+     const flowCoord=(nx-easedFlow*1.15)*8.5
+     const flowIdx=Math.floor(flowCoord)
+     const flowProg=smooth(0,1,flowCoord-flowIdx)
+     const fA=Math.abs(Math.sin(flowIdx*18.31+row*37.17)*19283.173)%1
+     const fB=Math.abs(Math.sin((flowIdx+1)*18.31+row*37.17)*19283.173)%1
+     const clusterGate=smooth(.36,.78,mix(fA,fB,flowProg))
+     const wavePhase=(nx-easedFlow*1.25+row*.08+baseHash*.03)*Math.PI*2
+     const dirWave=Math.pow(.5+.5*Math.cos(wavePhase),3.2)
+     const sweepGlow=Math.exp(-Math.pow((nx-sweepBand-row*.03)/.12,2))*.85
+     const dirFlow=Math.max(clusterGate,dirWave*.75,sweepGlow)
+     const flicker=Math.max(irregular*(.52+dirFlow*.58),dirFlow*(.48+baseHash*.32))
 
-   const toneDrift=baseHash*.28+depthBias*.28+cycleProg*.38+easedFlow*.18+cycleHash*.2+Math.sin(elapsedMs*.00135+phaseHash*Math.PI*2)*.14
-   const tonePos=(((toneDrift%1)+1)%1)*tones.length
-   const toneIdx=Math.floor(tonePos)
-   const toneMix=tonePos-toneIdx
-   const tA=tones[toneIdx],tB=tones[(toneIdx+1)%tones.length]
-   const cellTone=[mix(tA[0],tB[0],toneMix),mix(tA[1],tB[1],toneMix),mix(tA[2],tB[2],toneMix)]
+     const revGlow=reveal<.995
+      ?Math.exp(-((nx-frontier)**2)/.014)*(1-smooth(.68,1,reveal))
+      :0
+     const snapGlow=snapPulse*Math.exp(-Math.pow((nx-thumbNx)/.28,2))*.8
+     const lightAmt=Math.max(flicker,revGlow*(.55+baseHash*.45),snapGlow)
 
-   const nudge=(chromaHash-.5)*10+depthBias*12
-   const varied=[
-    clamp(cellTone[0]+nudge*.35-depthBias*8,140,196),
-    clamp(cellTone[1]-depthBias*16+(baseHash-.5)*8,104,168),
-    clamp(cellTone[2]+depthBias*6+(cycleHash-.5)*6,182,216)
-   ]
-   const baseCol=[
-    mix(pal.leftColor[0],varied[0],purpleAmt),
-    mix(pal.leftColor[1],varied[1],purpleAmt),
-    mix(pal.leftColor[2],varied[2],purpleAmt)
-   ]
-   const colStr=hotHi
-    ?mixRgb(baseCol,pal.peakColor,.95)
-    :mixRgb(baseCol,pal.highlightColor,hiAmt)
+     const peakHi=lightAmt>.42&&irregular>.15&&cycleHash>.22
+     const hotHi=lightAmt>.68&&(irregular>.26||sweepGlow>.52)&&cycleHash>.38
+     const hiAmt=peakHi?.96:clamp(lightAmt*(.52+cycleHash*.34),0,.76)
 
-   const baseAlpha=.7+baseHash*.2
-   ctx.globalAlpha=(peakHi||hotHi)
-    ?revA*fieldInt
-    :revA*fieldInt*clamp(baseAlpha+flicker*.12,0,1)
-   ctx.fillStyle=colStr
+     const toneDrift=baseHash*.24+depthBias*.30+cycleProg*.34+easedFlow*.24+cycleHash*.18+Math.sin(elapsedMs*.0019+phaseHash*Math.PI*2)*.16
+     const tonePos=(((toneDrift%1)+1)%1)*peakTones.length
+     const toneIdx=Math.floor(tonePos)
+     const toneMix=tonePos-toneIdx
+     const tA=peakTones[toneIdx],tB=peakTones[(toneIdx+1)%peakTones.length]
+     const cellTone=[mix(tA[0],tB[0],toneMix),mix(tA[1],tB[1],toneMix),mix(tA[2],tB[2],toneMix)]
+
+     const nudge=(chromaHash-.5)*16+depthBias*14
+     const varied=[
+      clamp(cellTone[0]+nudge*.35,96,216),
+      clamp(cellTone[1]-depthBias*10+(baseHash-.5)*14,72,196),
+      clamp(cellTone[2]+depthBias*10+(cycleHash-.5)*10,210,255)
+     ]
+     const baseCol=[
+      mix(pal.leftColor[0],varied[0],purpleAmt),
+      mix(pal.leftColor[1],varied[1],purpleAmt),
+      mix(pal.leftColor[2],varied[2],purpleAmt)
+     ]
+     peakRgb=hotHi
+      ?[mix(baseCol[0],pal.peakColor[0],.94),mix(baseCol[1],pal.peakColor[1],.94),mix(baseCol[2],pal.peakColor[2],.94)]
+      :[mix(baseCol[0],pal.highlightColor[0],hiAmt),mix(baseCol[1],pal.highlightColor[1],hiAmt),mix(baseCol[2],pal.highlightColor[2],hiAmt)]
+
+     const baseAlpha=(isDawn?.78:.74)+baseHash*.20
+     peakAlpha=peakMix*revA*fieldInt*((peakHi||hotHi)?1:clamp(baseAlpha+flicker*.22,0,1))
+    }
+   }
+
+   const outAlpha=Math.max(tideAlpha*(1-peakMix*.78),peakAlpha)
+   if(outAlpha<=.015)continue
+   const colMix=peakAlpha/(peakAlpha+tideAlpha*(1-peakMix*.78)+.0001)
+   ctx.globalAlpha=clamp(outAlpha,0,1)
+   ctx.fillStyle=mixRgb(tideCol,peakRgb,colMix)
    ctx.fillRect(x+gap*.5,y+gap*.5,cell-gap,cell-gap)
   }
  }
@@ -215,11 +280,27 @@ function drawEffortPixelField(canvas,elapsedMs,reduced,themeKey){
 }
 
 const PIN_PATH='M5.5 2.5h5l-.6 4.2L12 9H4l2.1-2.3-.6-4.2ZM8 9v4.5'
+const BOLT_PATH='M9.4 1.5L3.8 9.2h4.1L6.6 14.5l5.6-7.7H8.1L9.4 1.5Z'
+const RESET_ARC='M4.2 6.2A5.2 5.2 0 1 1 3.8 10.6'
+const RESET_HEAD='M2.8 3.6v2.9h2.9'
+const NOOP_PROJECTION=()=>undefined
 
 // Mounted inside DSH's native model menu root pane. DSH owns positioning,
 // click-outside dismissal and Esc dismissal; switching models stays inline
 // inside this card so users can adjust effort right after picking a model.
-function mountModelSlider(ctx,useLang){
+function mountModelSlider(ctx,useLang,useTheme){
+ let setAgentTeam=null
+ try{
+  ctx?.inject?.(['remote','remote:agentTeams'],tScope=>{
+   const toggle=async(sessionId,enabled)=>{
+    const res=await tScope.remote.agentTeams.setEnabled(sessionId,enabled)
+    if(!res?.ok)throw (res?.error||new Error('agent-team toggle failed'))
+    try{await tScope.get?.('configForms')?.get?.('agent-team')?.set?.('defaultEnabled',enabled)}catch{}
+   }
+   setAgentTeam=toggle
+   tScope.effect?.(()=>()=>{if(setAgentTeam===toggle)setAgentTeam=null})
+  })
+ }catch{}
  try{
   ctx?.inject?.(['slots','sessions','modelDirectories'],scope=>{
    try{
@@ -234,15 +315,21 @@ function mountModelSlider(ctx,useLang){
        return {modelDirectory:scope.modelDirectories.directoryFor(sessionId)}
       }catch{return {modelDirectory:null}}
      }
-    },({sessionId,modelDirectory,locked,reportFailure})=>
-     modelDirectory?h(ModelSlider,{key:sessionId,directory:modelDirectory,locked,reportFailure}):null))
+    },({sessionId,modelDirectory,locked,reportFailure,openPane,useProjection})=>
+     modelDirectory?h(ModelSlider,{key:sessionId,sessionId,directory:modelDirectory,locked,reportFailure,openPane,useProjection}):null))
    }catch{}
   })
  }catch{}
 
- function ModelSlider({directory,locked,reportFailure}){
+ function ModelSlider({sessionId,directory,locked,reportFailure,openPane,useProjection}){
   const lang=(typeof useLang==='function'?useLang():(typeof document!=='undefined'&&document.body?.dataset?.tidesLang==='en'?'en':'zh'))==='en'?'en':'zh'
+  const themeKey=(typeof useTheme==='function'?useTheme():(typeof document!=='undefined'&&document.body?.dataset?.tides==='dawn'?'dawn':'midnight'))==='dawn'?'dawn':'midnight'
   const en=lang==='en'
+  const teamProj=(typeof useProjection==='function'?useProjection:NOOP_PROJECTION)('agentTeam')
+  const panelRef=React.useRef(null)
+  const [nativeTeam,setNativeTeam]=React.useState({found:false,enabled:false,title:'',disabled:false})
+  const [teamPending,setTeamPending]=React.useState(false)
+  const [optimisticTeam,setOptimisticTeam]=React.useState(null)
   const store=directory.store
   const state=React.useSyncExternalStore(React.useCallback(fn=>store.subscribe(fn),[store]),()=>store.getSnapshot())
   const groups=React.useMemo(()=>modelGroups(state.groups,lang),[state.groups,lang])
@@ -259,6 +346,7 @@ function mountModelSlider(ctx,useLang){
   const busy=locked||!!state.pending||state.status==='loading'
   const track=React.useRef(null)
   const pixelCanvas=React.useRef(null)
+  const fieldStateRef=React.useRef({progress:0,peak:false,dragging:false,theme:'midnight',peakAt:0,snapAt:0})
   const searchInput=React.useRef(null)
   const drag=React.useRef(null)
   const springRaf=React.useRef(0)
@@ -308,10 +396,33 @@ function mountModelSlider(ctx,useLang){
   React.useLayoutEffect(()=>{
    if(pickerOpen&&choices.length>=6)searchInput.current?.focus({preventScroll:true})
   },[pickerOpen,choices.length])
+  // Detect & mirror DSH's native Agent Team option inside the open model menu so our top-left lightning bolt stays 100% synced.
+  React.useLayoutEffect(()=>{
+   const menu=panelRef.current?.closest?.('[data-model-menu]')
+   if(!menu)return
+   const readNative=()=>{
+    const btn=menu.querySelector('button[data-model-menu-pane="agent-team"]:not(.tide-team-bolt)')
+    if(!btn){
+     setNativeTeam(prev=>prev.found?{found:false,enabled:false,title:'',disabled:false}:prev)
+     return
+    }
+    const title=btn.querySelector('[class*="_summaryLabel"]')?.textContent?.trim()||''
+    const st=btn.querySelector('[class*="_state"]')?.textContent?.trim()||''
+    const enabled=Boolean(st)&&!/^(关闭|off|disabled|未开启)$/i.test(st)
+    const disabled=Boolean(btn.disabled)
+    setNativeTeam(prev=>(prev.found&&prev.enabled===enabled&&prev.title===title&&prev.disabled===disabled)?prev:{found:true,enabled,title,disabled})
+   }
+   readNative()
+   const mo=typeof MutationObserver==='function'?new MutationObserver(readNative):null
+   mo?.observe(menu,{childList:true,subtree:true,characterData:true,attributes:true})
+   return ()=>mo?.disconnect()
+  },[pickerOpen])
   React.useLayoutEffect(()=>{
    const prev=prevShownRef.current
    prevShownRef.current={idx:shown,text:effortName}
    if(prev.idx<0||prev.text===effortName)return
+   const nowTs=typeof performance!=='undefined'?performance.now():Date.now()
+   fieldStateRef.current.snapAt=nowTs
    clearTimeout(labelTimerRef.current)
    const dir=shown>=prev.idx?1:-1
    const seq=++labelSeqRef.current
@@ -320,14 +431,23 @@ function mountModelSlider(ctx,useLang){
   },[shown,effortName])
   React.useEffect?.(()=>()=>{stopSpring();clearTimeout(labelTimerRef.current)},[])
 
-  // Activate 30fps shimmering pixel matrix on the strongest supported effort tier.
+  // Sync live slider state into ref so the 30fps dynamic pixel canvas transitions seamlessly without restarting.
+  const nowRefTs=typeof performance!=='undefined'?performance.now():Date.now()
+  if(isPeak&&!fieldStateRef.current.peak)fieldStateRef.current.peakAt=nowRefTs
+  fieldStateRef.current.progress=position
+  fieldStateRef.current.peak=isPeak
+  fieldStateRef.current.dragging=dragging||springing
+  fieldStateRef.current.theme=themeKey
+
+  // Always-alive 30fps dynamic pixel-energy matrix across ALL tiers (pauses cleanly when hidden or reduced-motion).
   React.useEffect?.(()=>{
-   if(!isPeak||pickerOpen||!pixelCanvas.current)return
+   if(pickerOpen||last<1||!pixelCanvas.current)return
    const canvas=pixelCanvas.current
    const still=typeof document!=='undefined'&&(document.body?.hasAttribute('data-tides-still')||
     (typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion:reduce)').matches))
-   const themeKey=typeof document!=='undefined'&&document.body?.dataset?.tides==='dawn'?'dawn':'midnight'
    let raf=0,lastPaint=0,started=typeof performance!=='undefined'?performance.now():Date.now()
+   let smoothProg=fieldStateRef.current.progress
+   let smoothPeak=fieldStateRef.current.peak?1:0
    const size=()=>{
     const rect=canvas.getBoundingClientRect?.()
     if(!rect||!rect.width||!rect.height)return
@@ -336,20 +456,55 @@ function mountModelSlider(ctx,useLang){
     if(canvas.width!==cw)canvas.width=cw
     if(canvas.height!==ch)canvas.height=ch
    }
-   const draw=now=>{
+   const paintFrame=now=>{
     if(!canvas.width||!canvas.height)size()
+    const st=fieldStateRef.current
+    if(still){
+     smoothProg=st.progress
+     smoothPeak=st.peak?1:0
+    }else{
+     smoothProg+=(st.progress-smoothProg)*.28
+     smoothPeak+=((st.peak?1:0)-smoothPeak)*.18
+    }
+    const snapAge=st.snapAt?Math.max(0,now-st.snapAt):9999
+    const snapPulse=snapAge<380?1-snapAge/380:0
+    drawEffortPixelField(canvas,now-started,still,st.theme,{
+     progress:smoothProg,
+     peak:st.peak,
+     peakMix:smoothPeak,
+     peakElapsedMs:st.peakAt?Math.max(0,now-st.peakAt):now-started,
+     dragging:st.dragging,
+     snapPulse
+    })
+   }
+   const draw=now=>{
+    raf=0
+    if(typeof document!=='undefined'&&document.hidden)return
     if(still||now-lastPaint>=33){
      lastPaint=now
-     drawEffortPixelField(canvas,now-started,still,themeKey)
+     paintFrame(now)
     }
     if(!still)raf=requestAnimationFrame(draw)
    }
-   const ro=typeof ResizeObserver==='function'?new ResizeObserver(()=>{size();draw(started)}):null
+   const onVis=()=>{
+    if(typeof document!=='undefined'&&document.hidden){
+     cancelAnimationFrame(raf);raf=0
+    }else if(!still&&!raf){
+     lastPaint=0
+     raf=requestAnimationFrame(draw)
+    }
+   }
+   const ro=typeof ResizeObserver==='function'?new ResizeObserver(()=>{size();paintFrame(typeof performance!=='undefined'?performance.now():Date.now())}):null
    ro?.observe(canvas)
+   if(typeof document!=='undefined')document.addEventListener('visibilitychange',onVis)
    size()
    draw(started)
-   return ()=>{cancelAnimationFrame(raf);ro?.disconnect()}
-  },[isPeak,pickerOpen])
+   return ()=>{
+    cancelAnimationFrame(raf)
+    ro?.disconnect()
+    if(typeof document!=='undefined')document.removeEventListener('visibilitychange',onVis)
+   }
+  },[pickerOpen,last,themeKey])
 
   async function chooseEffort(item,targetIdx){
    const live=store.getSnapshot()
@@ -549,73 +704,141 @@ function mountModelSlider(ctx,useLang){
    )
   }
 
-  const defaultPos=defaultIdx>=0&&last>=1?defaultIdx/last:null
+  const hasAgentTeam=teamProj!==undefined||nativeTeam.found
+  const liveTeamEnabled=teamProj!==undefined?Boolean(teamProj.enabled):nativeTeam.enabled
+  const teamEnabled=optimisticTeam!==null?optimisticTeam:liveTeamEnabled
+  const cleanNativeTitle=nativeTeam.title&&(!en||!/[\u4e00-\u9fff]/.test(nativeTeam.title))?nativeTeam.title:''
+  const teamLabel=cleanNativeTitle||(en?'Agent Team':'智能体团队协作')
+  const teamDisabled=busy||teamPending||nativeTeam.disabled
+  React.useLayoutEffect(()=>{
+   if(optimisticTeam!==null&&liveTeamEnabled===optimisticTeam)setOptimisticTeam(null)
+  },[liveTeamEnabled,optimisticTeam])
+  const toggleAgentTeam=async e=>{
+   e?.stopPropagation?.()
+   if(teamDisabled)return
+   const next=!teamEnabled
+   if(typeof setAgentTeam==='function'&&sessionId){
+    setOptimisticTeam(next)
+    setTeamPending(true)
+    try{
+     await setAgentTeam(sessionId,next)
+    }catch(err){
+     setOptimisticTeam(null)
+     reportFailure?.(en?'Could not toggle Agent Team, please retry':'切换智能体团队协作失败，请重试')
+    }finally{
+     setTeamPending(false)
+    }
+    return
+   }
+   if(typeof openPane==='function'){
+    openPane({key:'agent-team',title:teamLabel})
+    return
+   }
+   const nativeBtn=panelRef.current?.closest?.('[data-model-menu]')?.querySelector('button[data-model-menu-pane="agent-team"]:not(.tide-team-bolt)')
+   nativeBtn?.click?.()
+  }
+  const canReset=!busy&&defaultIdx>=0&&shown!==defaultIdx
+  const resetEffort=e=>{
+   e?.stopPropagation?.()
+   if(!canReset)return
+   chooseEffort(levels[defaultIdx],defaultIdx)
+  }
 
-  return h('div',{className:'tide-model-panel','aria-busy':busy,'data-picking':pickerOpen?'':undefined,'data-peak':isPeak?'':undefined,onKeyDown:onPanelKey},
-   h('div',{className:'tide-model-head'},
-    h('button',{type:'button',className:'tide-model-name',disabled:busy||!canSwitchModel,
-     'aria-expanded':canSwitchModel?pickerOpen:undefined,'aria-label':(en?'Switch model: ':'切换模型：')+modelName,
-     onClick:e=>{e.stopPropagation();if(canSwitchModel){setPickerOpen(v=>!v);setQuery('')}}
-    },h('span',null,modelName)),
-    !pickerOpen&&last>=1?h('span',{className:'tide-level-stage','data-longest':longestEffort,'aria-live':'polite','aria-atomic':true},
-     labelSwap?h('span',{key:'out-'+labelSwap.seq,className:'tide-level-outgoing',style:{'--dy':(labelSwap.dir*-3)+'px'},'aria-hidden':true},labelSwap.outgoing):null,
-     h('span',{key:'cur-'+shown,className:'tide-level-current',style:{'--dy':((labelSwap?.dir||1)*3)+'px'}},effortName)
-    ):null
-   ),
+  const boltSvg=()=>h('svg',{width:13,height:13,viewBox:'0 0 16 16',fill:'currentColor',stroke:'currentColor',strokeWidth:.6,strokeLinejoin:'round','aria-hidden':true},
+   h('path',{d:BOLT_PATH}))
+  const resetSvg=()=>h('svg',{width:12,height:12,viewBox:'0 0 16 16',fill:'none',stroke:'currentColor',strokeWidth:1.4,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
+   h('path',{d:RESET_ARC}),h('path',{d:RESET_HEAD}))
+
+  return h('div',{ref:panelRef,className:'tide-model-panel','aria-busy':busy,'data-picking':pickerOpen?'':undefined,'data-peak':isPeak?'':undefined,onKeyDown:onPanelKey},
    pickerOpen
-    ?h('div',{className:'tide-model-picker',role:'listbox','aria-label':en?'Select model':'选择模型',onClick:e=>e.stopPropagation()},
-      choices.length>=6?h('div',{className:'tide-picker-search'},
-       h('input',{ref:searchInput,type:'text',value:query,placeholder:en?'Search models':'搜索模型',
-        'aria-label':en?'Search models':'搜索模型',onChange:e=>setQuery(e.target.value),onKeyDown:e=>e.stopPropagation()})
-      ):null,
-      h('div',{className:'tide-picker-list'},
-       !needle&&pinnedModels.length?h('div',{className:'tide-picker-group'},
-        h('div',{className:'tide-picker-head'},en?'Pinned':'常用置顶'),
-        pinnedModels.map((m,i)=>renderModelRow(m,i+1))
+    ?h(React.Fragment,null,
+      h('div',{className:'tide-model-head tide-model-head-picking'},
+       h('button',{type:'button',className:'tide-model-name',disabled:busy||!canSwitchModel,
+        'aria-expanded':canSwitchModel?true:undefined,'aria-label':(en?'Switch model: ':'切换模型：')+modelName,
+        onClick:e=>{e.stopPropagation();setPickerOpen(false);setQuery('')}
+       },h('span',null,modelName))
+      ),
+      h('div',{className:'tide-model-picker',role:'listbox','aria-label':en?'Select model':'选择模型',onClick:e=>e.stopPropagation()},
+       choices.length>=6?h('div',{className:'tide-picker-search'},
+        h('input',{ref:searchInput,type:'text',value:query,placeholder:en?'Search models':'搜索模型',
+         'aria-label':en?'Search models':'搜索模型',onChange:e=>setQuery(e.target.value),onKeyDown:e=>e.stopPropagation()})
        ):null,
-       filteredGroups.length
-        ?filteredGroups.map(g=>h('div',{key:g.id,className:'tide-picker-group'},
-          groups.length>1||pinnedModels.length?h('div',{className:'tide-picker-head'},g.name):null,
-          g.models.map(m=>{
-           const qIdx=!pinnedModels.length&&!needle?quickModels.indexOf(m):-1
-           return renderModelRow(m,qIdx>=0?qIdx+1:0)
-          })
-         ))
-        :(!pinnedModels.length||needle)?h('div',{className:'tide-picker-empty'},en?'No matching models':'未找到匹配模型'):null
+       h('div',{className:'tide-picker-list'},
+        !needle&&pinnedModels.length?h('div',{className:'tide-picker-group'},
+         h('div',{className:'tide-picker-head'},en?'Pinned':'常用置顶'),
+         pinnedModels.map((m,i)=>renderModelRow(m,i+1))
+        ):null,
+        filteredGroups.length
+         ?filteredGroups.map(g=>h('div',{key:g.id,className:'tide-picker-group'},
+           groups.length>1||pinnedModels.length?h('div',{className:'tide-picker-head'},g.name):null,
+           g.models.map(m=>{
+            const qIdx=!pinnedModels.length&&!needle?quickModels.indexOf(m):-1
+            return renderModelRow(m,qIdx>=0?qIdx+1:0)
+           })
+          ))
+         :(!pinnedModels.length||needle)?h('div',{className:'tide-picker-empty'},en?'No matching models':'未找到匹配模型'):null
+       )
       )
      )
-    :last>=1
-     ?h(React.Fragment,null,
-       h('div',{className:'tide-model-axis','aria-hidden':true},
-        h('span',null,en?'Faster':'更快'),
-        h('span',null,en?'Smarter':'更强')
+    :h(React.Fragment,null,
+      h('div',{className:'tide-model-head'},
+       h('div',{className:'tide-model-side tide-model-side-left'},
+        hasAgentTeam?h('button',{
+         type:'button',role:'switch',className:'tide-team-bolt',
+         'aria-checked':teamEnabled,
+         'data-model-menu-pane':'agent-team',
+         'data-team-on':teamEnabled?'true':'false',
+         'data-pending':teamPending?'true':undefined,
+         disabled:teamDisabled,
+         title:teamEnabled?(en?`Disable ${teamLabel}`:`关闭${teamLabel}`):(en?`Enable ${teamLabel}`:`开启${teamLabel}`),
+         'aria-label':`${teamLabel} (${teamEnabled?(en?'On':'已开启'):(en?'Off':'已关闭')})`,
+         onClick:toggleAgentTeam
+        },boltSvg()):null
        ),
-       h('div',{className:'tide-model-track',ref:track,role:'slider',tabIndex:0,'aria-disabled':busy,
-        'aria-label':en?'Reasoning effort':'推理强度','aria-valuemin':0,'aria-valuemax':last,'aria-valuenow':Math.max(0,shown),
-        'aria-valuetext':effortName,'data-dragging':dragging||springing?'':undefined,'data-active':preview!==null?'':undefined,
-        'data-peak':isPeak?'':undefined,
-        style:{'--pos':position},onPointerDown:start,onPointerMove:move,
-        onPointerUp:finish,onPointerCancel:cancel,onLostPointerCapture:cancel,onKeyDown:onKey
-       },
-        h('div',{className:'tide-model-rail','aria-hidden':true},
-         h('div',{className:'tide-model-fill'}),
-         h('div',{className:'tide-ultra-fallback'}),
-         isPeak?h('canvas',{ref:pixelCanvas,className:'tide-effort-pixels'}):null,
-         h('div',{className:'tide-model-stops'},levels.map((c,i)=>
-          h('span',{key:c.id??i,className:'tide-model-stop',
-           'data-default':i===defaultIdx?'':undefined,
-           'data-current':i===shown?'':undefined
-          })
-         ))
-        ),
-        h('div',{className:'tide-model-knob','aria-hidden':true})
+       h('div',{className:'tide-model-center'},
+        last>=1?h('span',{className:'tide-level-stage','data-longest':longestEffort,'aria-live':'polite','aria-atomic':true},
+         labelSwap?h('span',{key:'out-'+labelSwap.seq,className:'tide-level-outgoing',style:{'--dy':(labelSwap.dir*-3)+'px'},'aria-hidden':true},labelSwap.outgoing):null,
+         h('span',{key:'cur-'+shown,className:'tide-level-current',style:{'--dy':((labelSwap?.dir||1)*3)+'px'}},effortName)
+        ):null,
+        h('button',{type:'button',className:'tide-model-name',disabled:busy||!canSwitchModel,
+         'aria-expanded':canSwitchModel?false:undefined,'aria-label':(en?'Switch model: ':'切换模型：')+modelName,
+         onClick:e=>{e.stopPropagation();if(canSwitchModel){setPickerOpen(true);setQuery('')}}
+        },h('span',null,modelName))
        ),
-       defaultPos!==null?h('div',{className:'tide-default-row','aria-hidden':true},
-        h('span',{className:'tide-default-marker','data-selected':shown===defaultIdx?'':undefined,
-         style:{'--default-pos':defaultPos}},en?'Default':'默认')
-       ):null
-      )
-     :h('div',{className:'tide-model-none'},en?'Effort not adjustable for this model':'该模型不支持调节强度')
+       h('div',{className:'tide-model-side tide-model-side-right'},
+        last>=1&&defaultIdx>=0?h('button',{
+         type:'button',className:'tide-effort-reset',
+         disabled:!canReset,
+         'data-dirty':canReset?'true':'false',
+         title:en?`Reset to default (${levels[defaultIdx]?.name||''})`:`恢复默认强度（${levels[defaultIdx]?.name||''}）`,
+         'aria-label':en?'Reset effort to default':'恢复默认推理强度',
+         onClick:resetEffort
+        },resetSvg()):null
+       )
+      ),
+      last>=1
+       ?h('div',{className:'tide-model-track',ref:track,role:'slider',tabIndex:0,'aria-disabled':busy,
+         'aria-label':en?'Reasoning effort':'推理强度','aria-valuemin':0,'aria-valuemax':last,'aria-valuenow':Math.max(0,shown),
+         'aria-valuetext':effortName,'data-dragging':dragging||springing?'':undefined,'data-active':preview!==null?'':undefined,
+         'data-peak':isPeak?'':undefined,
+         style:{'--pos':position},onPointerDown:start,onPointerMove:move,
+         onPointerUp:finish,onPointerCancel:cancel,onLostPointerCapture:cancel,onKeyDown:onKey
+        },
+         h('div',{className:'tide-model-rail','aria-hidden':true},
+          h('div',{className:'tide-model-fill'}),
+          h('div',{className:'tide-ultra-fallback'}),
+          h('canvas',{ref:pixelCanvas,className:'tide-effort-pixels'}),
+          h('div',{className:'tide-model-stops'},levels.map((c,i)=>
+           h('span',{key:c.id??i,className:'tide-model-stop',
+            'data-default':i===defaultIdx?'':undefined,
+            'data-current':i===shown?'':undefined
+           })
+          ))
+         ),
+         h('div',{className:'tide-model-knob','aria-hidden':true})
+        )
+       :h('div',{className:'tide-model-none'},en?'Effort not adjustable for this model':'该模型不支持调节强度')
+     )
   )
  }
 }

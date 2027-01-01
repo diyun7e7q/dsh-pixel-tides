@@ -71,61 +71,62 @@ const SKY_THEMES={
    }
   }
  },
- // Pure White Minimalist (#ffffff) — razor-crisp engraving feel, ZERO muddy gray balls, ZERO bright blue
+ // Pure White Minimalist (#ffffff) — crisp platinum-silver & obsidian-ink star-atlas on pure white (ZERO yellow/beige cast, ZERO loud saturation)
  dawn:{
   horizonRatio:.85,
   bodyX:.88,bodyY:.16,
-  bgStars:['#3e4654','#5b6474','#7a8393','#9f8658','#b39a6d','#6c7585'],
-  milkyGlow:['rgba(196,176,138,0.082)','rgba(148,158,174,0.064)','rgba(178,164,136,0.056)'],
-  beaconSpike:'rgba(40,48,62,0.78)',
-  beaconHalo:'rgba(186,162,116,0.26)',
-  binaryInk:'#3f4756',
-  binaryAccent:'#181d26',
-  binaryBokeh:'#6d7686',
-  shotColors:['#3a414d','#868e9c','#c6ccd4'],
-  sunCore:'#dec89a',
-  sunRim:'#bfa46f',
-  workLight:'rgba(219,165,76,0.46)',
-  glint:'#a57b39',
-  shimmer:['#d4c29a','#bec5cf','#dfe3e8'],
-  horizonLine:'rgba(124,132,144,0.24)',
-  telemetry:'rgba(64,72,86,0.90)',
+  bgStars:['#1b2230','#313c4f','#4c5a72','#6b7b94','#8a9ab2','#3c4b64','#596a86'],
+  milkyGlow:['rgba(148,166,198,0.125)','rgba(176,190,214,0.115)','rgba(128,144,174,0.095)'],
+  beaconSpike:'rgba(24,32,46,0.86)',
+  beaconHalo:'rgba(144,164,198,0.34)',
+  binaryInk:'#2b3648',
+  binaryAccent:'#111622',
+  binaryBokeh:'#5c6a82',
+  shotColors:['#232c3b','#68758a','#aeb9ca'],
+  sunCore:'#eef2f9',
+  sunRim:'#8c9bb5',
+  sunCorona:'rgba(154,174,208,0.26)',
+  workLight:'rgba(112,142,198,0.38)',
+  glint:'#465f8c',
+  shimmer:['#8494ad','#a8b5c8','#cdd6e4'],
+  horizonLine:'rgba(92,104,124,0.32)',
+  telemetry:'rgba(48,56,70,0.92)',
   tiers:{
-   // Tier 1: Mist silver-gray pinpoints (雾银灰)
+   // Tier 1: Refined platinum-slate engraving pinpoints (clearly legible on pure white)
    1:{
-    core:'#a4acb8',alphaCore:'#7d8694',
-    spike:'rgba(125,134,148,0.42)',subSpike:null,
-    haloInner:'rgba(156,164,176,0.12)',haloOuter:null,
-    lineEnd:'rgba(148,156,168,0.34)',lineMid:'rgba(148,156,168,0.10)',
-    dust:['rgba(152,160,172,0.28)','rgba(176,182,192,0.18)'],
-    label:'rgba(68,76,90,0.92)',
-    lineW:.70,starMin:.85,starMax:1.25,alphaR:1.65,
-    spikeLen:6,secSpikeLen:0,haloR:5.5,outerHaloR:0,
-    dustCount:4,breathPeriod:11.0,breathAmp:.10
+    core:'#647188',alphaCore:'#3e4a60',
+    spike:'rgba(68,79,98,0.62)',subSpike:'rgba(132,148,176,0.36)',
+    haloInner:'rgba(148,164,192,0.20)',haloOuter:null,
+    lineEnd:'rgba(94,106,126,0.52)',lineMid:'rgba(126,138,158,0.22)',
+    dust:['rgba(114,126,146,0.44)','rgba(148,162,186,0.34)'],
+    label:'rgba(52,60,74,0.92)',
+    lineW:.78,starMin:.95,starMax:1.38,alphaR:1.85,
+    spikeLen:8.5,secSpikeLen:3.2,haloR:7.5,outerHaloR:0,
+    dustCount:8,breathPeriod:11.0,breathAmp:.10
    },
-   // Tier 2: Zodiac 12 — crisp cool ink slate pinpoints + subtle pale silver alpha sheen + razor hairline spikes
+   // Tier 2: Zodiac 12 — crisp obsidian-slate pinpoints + cool crystal-silver sheen + hairline spikes
    2:{
-    core:'#4b5563',alphaCore:'#262d38',
-    spike:'rgba(38,45,56,0.78)',subSpike:'rgba(112,122,138,0.34)',
-    haloInner:'rgba(154,164,180,0.24)',haloOuter:null,
-    lineEnd:'rgba(62,71,84,0.52)',lineMid:'rgba(116,126,140,0.14)',
-    dust:['rgba(104,114,128,0.38)','rgba(148,156,168,0.24)'],
-    label:'rgba(48,56,68,0.82)',
-    lineW:.85,starMin:1.10,starMax:1.65,alphaR:2.20,
-    spikeLen:15,secSpikeLen:5.5,haloR:11,outerHaloR:0,
-    dustCount:9,breathPeriod:7.4,breathAmp:.16
+    core:'#303b4e',alphaCore:'#161d2a',
+    spike:'rgba(22,30,42,0.88)',subSpike:'rgba(104,122,154,0.52)',
+    haloInner:'rgba(146,164,196,0.30)',haloOuter:null,
+    lineEnd:'rgba(42,52,68,0.64)',lineMid:'rgba(108,120,142,0.24)',
+    dust:['rgba(80,92,112,0.52)','rgba(126,144,174,0.40)'],
+    label:'rgba(34,42,56,0.90)',
+    lineW:.92,starMin:1.20,starMax:1.78,alphaR:2.35,
+    spikeLen:17,secSpikeLen:7.0,haloR:12.5,outerHaloR:0,
+    dustCount:13,breathPeriod:7.4,breathAmp:.16
    },
-   // Tier 3: Natal Peak — ink-black core + restrained champagne gold/silver exponential alpha sheen + crisp spikes
+   // Tier 3: Natal Peak — deep obsidian-ink core + cool platinum-sapphire optical sheen + crisp spikes
    3:{
-    core:'#1f242c',alphaCore:'#101318',
-    spike:'rgba(16,19,24,0.90)',subSpike:'rgba(176,148,96,0.60)',
-    haloInner:'rgba(156,164,176,0.28)',haloOuter:'rgba(194,166,112,0.26)',
-    lineEnd:'rgba(24,28,34,0.64)',lineMid:'rgba(166,144,102,0.22)',
-    dust:['rgba(176,152,106,0.48)','rgba(110,118,132,0.32)'],
-    label:'rgba(20,24,30,0.88)',
-    lineW:1.0,starMin:1.30,starMax:1.95,alphaR:2.75,
-    spikeLen:22,secSpikeLen:9.5,haloR:11,outerHaloR:21,
-    dustCount:14,breathPeriod:5.6,breathAmp:.22
+    core:'#151b26',alphaCore:'#0b0f16',
+    spike:'rgba(12,16,24,0.94)',subSpike:'rgba(92,118,168,0.70)',
+    haloInner:'rgba(144,164,198,0.34)',haloOuter:'rgba(116,144,196,0.32)',
+    lineEnd:'rgba(18,24,34,0.72)',lineMid:'rgba(102,122,158,0.30)',
+    dust:['rgba(96,120,164,0.54)','rgba(86,98,118,0.44)'],
+    label:'rgba(16,20,28,0.92)',
+    lineW:1.05,starMin:1.36,starMax:2.02,alphaR:2.85,
+    spikeLen:24,secSpikeLen:10.5,haloR:13,outerHaloR:23,
+    dustCount:18,breathPeriod:5.6,breathAmp:.22
    }
   }
  }
@@ -171,17 +172,65 @@ function drawPixelSun(ctx,cx,cy,radius,px,core,rimColor,time){
  }
 }
 
-// Parse rgba() to scale alpha smoothly for true exponential light falloff (zero flat muddy circles)
+// Parse rgba() with memoized lookup to scale alpha smoothly without per-frame regex churn
+const _rgbaParseCache=new Map()
+const _scaledAlphaCache=new Map()
+const _sheenSpriteCache=new Map()
+
 function withScaledAlpha(rgbaStr,factor){
- const m=rgbaStr&&rgbaStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/)
- if(!m)return rgbaStr
- const a=Math.max(0,Math.min(1,(m[4]!==undefined?parseFloat(m[4]):1)*factor))
- return `rgba(${m[1]},${m[2]},${m[3]},${a.toFixed(3)})`
+ if(!rgbaStr)return rgbaStr
+ const cacheKey=rgbaStr+'|'+factor
+ const cached=_scaledAlphaCache.get(cacheKey)
+ if(cached!==undefined)return cached
+ let parsed=_rgbaParseCache.get(rgbaStr)
+ if(parsed===undefined){
+  const m=rgbaStr.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/)
+  parsed=m?[m[1],m[2],m[3],m[4]!==undefined?parseFloat(m[4]):1]:null
+  if(_rgbaParseCache.size>128)_rgbaParseCache.clear()
+  _rgbaParseCache.set(rgbaStr,parsed)
+ }
+ if(!parsed)return rgbaStr
+ const a=Math.max(0,Math.min(1,parsed[3]*factor))
+ const out=`rgba(${parsed[0]},${parsed[1]},${parsed[2]},${a.toFixed(3)})`
+ if(_scaledAlphaCache.size>256)_scaledAlphaCache.clear()
+ _scaledAlphaCache.set(cacheKey,out)
+ return out
+}
+
+function getSheenSprite(color){
+ let sprite=_sheenSpriteCache.get(color)
+ if(sprite!==undefined)return sprite
+ if(typeof document==='undefined'||typeof document.createElement!=='function')return null
+ const size=128,half=size/2
+ const c=document.createElement('canvas')
+ c.width=size;c.height=size
+ const gctx=c.getContext?.('2d')
+ if(!gctx||typeof gctx.createRadialGradient!=='function')return null
+ const g=gctx.createRadialGradient(half,half,0,half,half,half)
+ g.addColorStop(0,color)
+ g.addColorStop(0.22,withScaledAlpha(color,0.42))
+ g.addColorStop(0.55,withScaledAlpha(color,0.10))
+ g.addColorStop(1,withScaledAlpha(color,0))
+ gctx.fillStyle=g
+ gctx.fillRect(0,0,size,size)
+ if(_sheenSpriteCache.size>48)_sheenSpriteCache.clear()
+ _sheenSpriteCache.set(color,c)
+ return c
 }
 
 // True exponential optical sheen (concentrated near center, feathers seamlessly to zero with zero visible disc edge)
 function drawOpticalSheen(ctx,x,y,radius,color,alpha){
  if(radius<=1||!color||alpha<=.005)return
+ if(radius<=96&&typeof ctx.drawImage==='function'){
+  const sprite=getSheenSprite(color)
+  if(sprite){
+   const prev=ctx.globalAlpha
+   ctx.globalAlpha=alpha
+   ctx.drawImage(sprite,x-radius,y-radius,radius*2,radius*2)
+   ctx.globalAlpha=prev
+   return
+  }
+ }
  if(typeof ctx.createRadialGradient==='function'&&typeof ctx.beginPath==='function'&&typeof ctx.arc==='function'){
   const prev=ctx.globalAlpha
   ctx.globalAlpha=alpha
@@ -432,7 +481,7 @@ function createSkyScene(width,height,theme,opts={}){
  const areaScale=(width*skyHeight)/(1180*740)
 
  // 1. Lush 4-layer deep-space starfield: diagonal Milky Way river, stratified vault, open star clusters & 1st-mag beacons
- const baseCount=themeKey==='dawn'?(hero?320:130):(hero?720:300)
+ const baseCount=themeKey==='dawn'?(hero?700:280):(hero?720:300)
  const count=Math.round(baseCount*density*Math.max(.68,Math.min(1.6,areaScale)))
  const stars=[]
  for(let i=0;i<count;i++){
@@ -451,7 +500,7 @@ function createSkyScene(width,height,theme,opts={}){
   }
   const q=skyHash(i*5+3,seed)
   const color=pal.bgStars[Math.floor(skyHash(i*5+4,seed)*pal.bgStars.length)]
-  const size=q>.94?2.3:q>.80?1.75:q>.48?1.35:1.1
+  const size=(q>.94?2.3:q>.80?1.75:q>.48?1.35:1.1)+(themeKey==='dawn'&&q>.72?.25:0)
   const depth=.03+skyHash(i*7+1,seed)*.09
   // Lively 3-layer deep-space parallax drift (far 7-13 px/s, mid 16-27 px/s, near 30-45 px/s)
   const driftX=-(6+Math.pow((depth-.03)/.09,1.25)*38)-(skyHash(i*9+2,seed)*2.2)
@@ -492,7 +541,7 @@ function createSkyScene(width,height,theme,opts={}){
 
  // 1c. Hero first-magnitude beacon stars with razor-sharp 4-point diffraction crosshairs cruising in mid-parallax
  const beacons=[]
- const beaconCount=hero?Math.round((themeKey==='dawn'?22:42)*Math.max(.68,Math.min(1.4,density))):0
+ const beaconCount=hero?Math.round((themeKey==='dawn'?44:42)*Math.max(.68,Math.min(1.4,density))):0
  for(let b=0;b<beaconCount;b++){
   const bx=skyHash(b*29+3,seed+71)*width
   const by=14+skyHash(b*29+7,seed+71)*(skyHeight-30)
@@ -521,6 +570,8 @@ function createSkyScene(width,height,theme,opts={}){
 
  // 1e. Lively waterline 01 binary breach wake + ephemeral pointer/click trail (strictly clear of constellations)
  const binaryMist=opts.binaryMist?createBinaryMist(width,height,horizonY,themeKey,pal,seed):null
+ // 1f. Restrained directional breaching mini sci-fi whales strictly confined to open lower-horizon water lanes
+ const miniWhales=hero&&showOcean?createMiniWhalePod(width,horizonY,themeKey,pal,seed):null
 
  const catalog=typeof CONSTELLATIONS_88!=='undefined'&&CONSTELLATIONS_88.length?CONSTELLATIONS_88:[]
  const dailyCon=opts.dailyConstellation||catalog[0]||null
@@ -629,8 +680,8 @@ function createSkyScene(width,height,theme,opts={}){
   if(node.nebula?.length&&(node.isFeatured||node.tier>=2)&&typeof ctx.createRadialGradient==='function'){
    const nebColor=node.tier===3
     ?(spec.haloOuter||spec.haloInner)
-    :(themeKey==='dawn'?'rgba(164,154,132,0.12)':'rgba(176,204,248,0.10)')
-   const nebAlpha=(node.isFeatured?.62:.34)*breath*alphaScale*Math.min(1,effVis)*Math.min(1,starProg*1.5)
+    :(themeKey==='dawn'?'rgba(146,164,196,0.145)':'rgba(176,204,248,0.10)')
+   const nebAlpha=(node.isFeatured?(themeKey==='dawn'?.66:.62):(themeKey==='dawn'?.40:.34))*breath*alphaScale*Math.min(1,effVis)*Math.min(1,starProg*1.5)
    for(let i=0;i<node.nebula.length;i++){
     const lb=node.nebula[i]
     const [lx,ly]=place(lb.x,lb.y)
@@ -887,7 +938,7 @@ function createSkyScene(width,height,theme,opts={}){
    }
 
    // 1. Lush Stratified Deep-Space Starfield (Milky Way river + vault + open clusters)
-   const starAlphaBase=(themeKey==='dawn'?.86:1.0)*chatScale*(1+thinkEase*.12)
+   const starAlphaBase=(themeKey==='dawn'?1.0:1.0)*chatScale*(1+thinkEase*.12)
    for(let i=0;i<stars.length;i++){
     const s=stars[i]
     const twinkle=isStatic?1:(.58+.42*Math.sin(time*(s.twinkleSpeed||1.05)+workTime*.25+s.phase))
@@ -900,7 +951,7 @@ function createSkyScene(width,height,theme,opts={}){
 
    // 1b. Hero First-Magnitude Beacon Stars (razor 4-point diffraction spikes cruising smoothly across the sky)
    if(beacons.length&&typeof ctx.beginPath==='function'&&typeof ctx.arc==='function'){
-    const bAlphaBase=(themeKey==='dawn'?.82:.96)*chatScale*(1+thinkEase*.16)
+    const bAlphaBase=(themeKey==='dawn'?.94:.96)*chatScale*(1+thinkEase*.16)
     for(let i=0;i<beacons.length;i++){
      const b=beacons[i]
      const tw=isStatic?1:(.58+.42*Math.sin(time*b.speed+workTime*.35+b.phase))
@@ -917,6 +968,10 @@ function createSkyScene(width,height,theme,opts={}){
    // 1c. Dynamic Waterline 01 Binary Surf-Wake & Ephemeral Motion Trails (never overlapping upper constellations)
    if(binaryMist){
     binaryMist.draw(ctx,time,isStatic,thinkEase,chatScale)
+   }
+   // 1d. Restrained Directional Breaching Mini Sci-Fi Whales (strictly along open horizon lanes)
+   if(miniWhales){
+    miniWhales.draw(ctx,time,isStatic,thinkEase,chatScale)
    }
 
    // 2. Crisp 3-Tier Constellation Vault (Tier 1 -> Tier 2 -> Tier 3 painter's order, airy & zero muddy blobs)
@@ -985,7 +1040,12 @@ function createSkyScene(width,height,theme,opts={}){
     }
     ctx.globalAlpha=bodyAlpha+(1-bodyAlpha)*thinkEase*.32*chatScale
     if(themeKey==='dawn'){
-     const r=Math.min(hero?19:14,Math.max(12,Math.round(Math.min(width,height)*(hero?.021:.016))))
+     const r=Math.min(hero?23:17,Math.max(14,Math.round(Math.min(width,height)*(hero?.025:.019))))
+     // Illuminated cool platinum-silver solar corona halo on Hero so Alabaster Dawn matches Midnight's celestial richness
+     if(hero&&pal.sunCorona){
+      const coronaBreath=isStatic?1:(.94+.06*Math.sin(time*.7))
+      drawOpticalSheen(ctx,bx,by,r*3.4*coronaBreath,pal.sunCorona,bodyAlpha*.92)
+     }
      drawPixelSun(ctx,bx,by,r,px,pal.sunCore,pal.sunRim,time)
     }else{
      const r=Math.min(hero?26:20,Math.max(15,Math.round(Math.min(width,height)*(hero?.028:.022))))
@@ -1281,6 +1341,194 @@ function createBinaryMist(width,height,horizonY,themeKey,pal,seed){
 }
 
 // =========================================================================
+// Restrained Directional Breaching Mini Sci-Fi Whales
+// Strictly confined to 1-2 open-water horizon lanes with generous quiet intervals
+// and alternating leap directions (rightward / leftward) — never crowding the sky.
+// =========================================================================
+const MINI_WHALE_SHAPE=[
+ '..............01110.....',
+ '..1.........01111110....',
+ '.101.......1111111110...',
+ '..101....0111111111110..',
+ '...0101011111111111111..',
+ '..101..01111111111110...',
+ '.10.....01111001100.....',
+ '.........010............',
+ '........01..............'
+]
+
+function createMiniWhalePod(width,horizonY,themeKey,pal,seed){
+ const isDawn=themeKey==='dawn'
+ const lanes=[
+  // Primary open-sea lane on the right side (safely clear of left welcome card and upper constellations)
+  {baseX:width*.77,span:Math.min(144,Math.max(88,width*.12)),peakH:Math.min(64,Math.max(40,horizonY*.098)),cycle:9.6,breachDur:2.9,phase:7.7,scale:1,firstDir:-1}
+ ]
+ if(width>=940){
+  // Secondary lower-center open water lane on wide screens only, staggered completely out of phase
+  lanes.push({baseX:width*.44,span:Math.min(122,Math.max(78,width*.10)),peakH:Math.min(52,Math.max(36,horizonY*.080)),cycle:13.2,breachDur:2.6,phase:3.5,scale:.86,firstDir:1})
+ }
+
+ const drawWhaleBody=(ctx,x,y,angle,dir,scale,alpha,time)=>{
+  const cols=MINI_WHALE_SHAPE[0].length,rows=MINI_WHALE_SHAPE.length
+  const cell=2.25*scale
+  const ox=-cols*cell*.5,oy=-rows*cell*.5
+  ctx.save?.()
+  if(typeof ctx.translate==='function'&&typeof ctx.rotate==='function'&&typeof ctx.scale==='function'){
+   ctx.translate(x,y)
+   ctx.rotate(angle)
+   ctx.scale(dir,1)
+  }
+  const hasText=typeof ctx.fillText==='function'
+  if(hasText){
+   ctx.font=`500 ${Math.max(4,Math.round(cell*1.65))}px Consolas, TidesPixel, monospace`
+   ctx.textAlign='center'
+   ctx.textBaseline='middle'
+  }
+  const flipTick=Math.floor(time*6)
+  for(let r=0;r<rows;r++){
+   const line=MINI_WHALE_SHAPE[r]
+   for(let c=0;c<cols;c++){
+    const ch=line[c]
+    if(ch==='.')continue
+    const px=ox+(c+.5)*cell,py=oy+(r+.5)*cell
+    const isEye=r===3&&c===18
+    const isEdge=ch==='0'
+    const isBelly=r>=5&&c>=9
+    const bit=((ch==='1'?1:0)+(flipTick+c*3+r*5))%2
+    const lum=isEye?1:(isEdge?.54:(isBelly?.70:.94))
+    ctx.globalAlpha=alpha*lum
+    ctx.fillStyle=isEye?pal.binaryAccent:(isEdge||isBelly?pal.binaryBokeh:pal.binaryInk)
+    const dot=isEdge?cell*.64:cell*.84
+    ctx.fillRect(px-dot*.5,py-dot*.5,dot,dot)
+    if(hasText&&!isEdge&&(c+r)%2===0){
+     ctx.globalAlpha=alpha*(isBelly?.52:.80)
+     ctx.fillStyle=pal.binaryAccent
+     ctx.fillText(bit?'1':'0',px,py)
+    }
+   }
+  }
+  if(hasText){ctx.textAlign='left';ctx.textBaseline='alphabetic'}
+  ctx.restore?.()
+ }
+
+ return {
+  lanes,
+  sampleState(time,isStatic){
+   const active=[]
+   for(let li=0;li<lanes.length;li++){
+    const ln=lanes[li]
+    if(isStatic){
+     if(li===0)active.push({lane:li,x:ln.baseX,y:horizonY-ln.peakH*.88,angle:0.06,dir:ln.firstDir,u:.46,alpha:.82,scale:ln.scale,entryX:ln.baseX-ln.firstDir*ln.span*.5,exitX:ln.baseX+ln.firstDir*ln.span*.5})
+     continue
+    }
+    const t=time+ln.phase
+    const cycleIdx=Math.floor(t/ln.cycle)
+    const local=t-cycleIdx*ln.cycle
+    if(local<0||local>ln.breachDur)continue
+    const u=local/ln.breachDur
+    // Alternate leap direction across cycles so mini whales breach both leftward and rightward naturally
+    const dir=(cycleIdx%2===0)?ln.firstDir:-ln.firstDir
+    const shift=(skyHash(cycleIdx*17+li*31+3,seed+401)-.5)*Math.min(72,width*.06)
+    const cx=Math.max(Math.min(width*.88,Math.max(width*.22,ln.baseX+shift)),width*.18)
+    const startX=cx-dir*ln.span*.5
+    const endX=cx+dir*ln.span*.5
+    const x=startX+(endX-startX)*u
+    const arc=Math.sin(u*Math.PI)
+    const y=horizonY+10-arc*(ln.peakH+10)
+    // Instantaneous velocity tangent for realistic nose-up emergence -> level crest -> nose-down plunge
+    const vx=(endX-startX)/ln.breachDur
+    const vy=-Math.PI*Math.cos(u*Math.PI)*(ln.peakH+10)/ln.breachDur
+    const rawAngle=Math.atan2(vy,Math.abs(vx))*dir
+    const angle=Math.max(-.72,Math.min(.72,rawAngle))
+    const env=Math.min(1,u/.10)*Math.min(1,(1-u)/.10)
+    active.push({lane:li,x,y,angle,dir,u,alpha:env*(isDawn?.84:.92),scale:ln.scale,entryX:startX,exitX:endX})
+   }
+   return active
+  },
+  draw(ctx,time,isStatic,thinkEase,chatScale){
+   const active=this.sampleState(time,isStatic)
+   if(!active.length)return
+   const visScale=chatScale*(1+thinkEase*.18)
+
+   // Clip cleanly at the waterline so whales truly emerge out of and plunge back under the sea surface
+   ctx.save?.()
+   if(typeof ctx.beginPath==='function'&&typeof ctx.rect==='function'&&typeof ctx.clip==='function'){
+    ctx.beginPath()
+    ctx.rect(0,0,width,horizonY+3)
+    ctx.clip()
+   }
+
+   for(let i=0;i<active.length;i++){
+    const w=active[i]
+    const a=Math.min(1,w.alpha*visScale)
+    // Subtle optical aura hugging the breaching baby whale
+    drawOpticalSheen(ctx,w.x,w.y,22*w.scale,pal.beaconHalo,a*.42)
+
+    // Delicate trailing 01 micro-droplets arcing behind the tail fluke
+    if(!isStatic&&typeof ctx.fillText==='function'){
+     ctx.font='400 8.5px Consolas, TidesPixel, monospace'
+     ctx.textAlign='center'
+     ctx.textBaseline='middle'
+     for(let k=1;k<=5;k++){
+      const tu=w.u-k*.042
+      if(tu<=.02||tu>=.98)continue
+      const tx=w.entryX+(w.exitX-w.entryX)*tu
+      const ty=horizonY+10-Math.sin(tu*Math.PI)*(lanes[w.lane].peakH+10)+k*1.6
+      const fade=(1-k/6)*a*.62
+      ctx.globalAlpha=fade
+      ctx.fillStyle=k<=2?pal.binaryAccent:pal.binaryBokeh
+      ctx.fillText((k+Math.floor(time*5))%2?'1':'0',Math.round(tx),Math.round(ty))
+     }
+     ctx.textAlign='left'
+     ctx.textBaseline='alphabetic'
+    }
+
+    drawWhaleBody(ctx,w.x,w.y,w.angle,w.dir,w.scale,a,time)
+
+    // Waterline breach & plunge splash spray (only right at launch u<.26 and splashdown u>.74)
+    if(!isStatic&&(w.u<.26||w.u>.74)){
+     const isEntry=w.u<.26
+     const su=isEntry?(w.u/.26):((w.u-.74)/.26)
+     const sx=isEntry?w.entryX:w.exitX
+     const fade=Math.sin(su*Math.PI)*a*.75
+     for(let p=0;p<6;p++){
+      const spread=(p-2.5)*7.5*(.4+su*.9)
+      const lift=Math.sin(su*Math.PI)*(9+(p%3)*7)*w.scale
+      ctx.globalAlpha=fade*(p%2===0?.95:.65)
+      ctx.fillStyle=p%2===0?pal.binaryAccent:pal.binaryInk
+      ctx.fillRect(Math.round(sx+spread),Math.round(horizonY-lift),2,2)
+     }
+    }
+   }
+   ctx.restore?.()
+
+   // Subtle expanding pixel water-ripple bars right on the horizon at breach / splashdown
+   if(!isStatic){
+    for(let i=0;i<active.length;i++){
+     const w=active[i]
+     const a=Math.min(1,w.alpha*visScale)
+     const drawRipple=(rx,su)=>{
+      if(su<=0||su>=1)return
+      const rw=Math.round((14+su*44)*w.scale)
+      ctx.globalAlpha=(1-su)*a*.58
+      ctx.fillStyle=pal.shimmer[0]
+      ctx.fillRect(Math.round(rx-rw/2),horizonY+1,rw,1)
+      if(su>.18){
+       const rw2=Math.round((8+su*26)*w.scale)
+       ctx.globalAlpha=(1-su)*a*.34
+       ctx.fillRect(Math.round(rx-rw2/2),horizonY+4,rw2,1)
+      }
+     }
+     if(w.u<.36)drawRipple(w.entryX,w.u/.36)
+     if(w.u>.68)drawRipple(w.exitX,(w.u-.68)/.32)
+    }
+   }
+   ctx.globalAlpha=1
+  }
+ }
+}
+
+// =========================================================================
 // Celestial Character Ripples Background (adapted from zkforge/dsh-claude-desktop-theme, MIT)
 // =========================================================================
 const RIPPLE_GLYPHS='0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ·✦✧'
@@ -1324,7 +1572,7 @@ function createRippleScene(width,height,theme){
  const impulses=[]
  const scale=Math.max(320,Math.min(width,height,900))
  const ink=themeKey==='dawn'?'#6a7280':'#cbd7ea'
- const accent=themeKey==='dawn'?'#a8884f':'#eef4ff'
+ const accent=themeKey==='dawn'?'#4d6bfe':'#eef4ff'
 
  return {
   addImpulse(nx,ny,time){

@@ -533,13 +533,26 @@ function buildDailySkyRoster(scored,winner,natal){
  }
 }
 
+const DAILY_READING_CACHE=new Map()
+const DAILY_READING_CACHE_LIMIT=16
+
+function clearDailyReadingCache(){DAILY_READING_CACHE.clear()}
+function getDailyReadingCacheSize(){return DAILY_READING_CACHE.size}
+
 function generateDailyReading(dateInput=new Date(),natalInput=null){
  const d=dateInput instanceof Date?dateInput:new Date(dateInput)
  const y=d.getFullYear(),m=d.getMonth()+1,day=d.getDate()
  const dateKey=`${y}-${String(m).padStart(2,'0')}-${String(day).padStart(2,'0')}`
+ const natalNorm=normalizeNatal(natalInput)
+ const cacheKey=`${dateKey}:${natalNorm.enabled&&natalNorm.month&&natalNorm.day?`${natalNorm.month}-${natalNorm.day}`:'none'}`
+ if(DAILY_READING_CACHE.has(cacheKey)){
+  const hit=DAILY_READING_CACHE.get(cacheKey)
+  DAILY_READING_CACHE.delete(cacheKey)
+  DAILY_READING_CACHE.set(cacheKey,hit)
+  return hit
+ }
  const jd=computeJulianDay(d)
 
- const natalNorm=normalizeNatal(natalInput)
  const natal=natalNorm.enabled&&natalNorm.month&&natalNorm.day
   ?getNatalSunSign(natalNorm.month,natalNorm.day)
   :null
@@ -580,7 +593,7 @@ function generateDailyReading(dateInput=new Date(),natalInput=null){
  const reasonSummary=`${lunar.phaseZh} · ${dayRuler.zh}守护 · ${aspectText} · ${elZh}`
  const reasonSummaryEn=`${lunar.phase} · ${dayRuler.en} · ${aspectTextEn} · ${elEn}`
 
- return {
+ const reading={
   dateKey,
   jd,
   dayInLunation:dayInCycle,
@@ -621,4 +634,10 @@ function generateDailyReading(dateInput=new Date(),natalInput=null){
    breakdown:s.breakdown
   }))
  }
+ DAILY_READING_CACHE.set(cacheKey,reading)
+ if(DAILY_READING_CACHE.size>DAILY_READING_CACHE_LIMIT){
+  const oldest=DAILY_READING_CACHE.keys().next().value
+  if(oldest!==undefined)DAILY_READING_CACHE.delete(oldest)
+ }
+ return reading
 }

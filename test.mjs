@@ -1,20 +1,24 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import {execFileSync} from 'node:child_process'
 import {fileURLToPath} from 'node:url'
 
 const dir=fileURLToPath(new URL('.',import.meta.url))
 const file=p=>fs.readFileSync(dir+p,'utf8')
 
+const palettes=new Function(file('src/palettes.js')+';return {THEME_PALETTES,buildThemeTokens,buildPaletteCss}')()
 const state=new Function(file('src/state.js')+';return {classifyCalls,phaseOf,mood,summarizeSessions,voyageMilestone}')()
 const art=new Function(file('src/art.js')+';return {states,ACCESSORIES,PET_REACTIONS,PET_REACTION_POPS,PET_REACTION_DURATIONS,frameSVG,particleSVG,miniScene,pickPetReaction,playPetReaction,icon}')()
-const con88=new Function(file('src/constellations88.js')+';return {CONSTELLATIONS_88,CONSTELLATION_BY_ID,ZODIAC_SIGNS,ZODIAC_IDS,ZODIAC_BY_ID,formatRaDec,renderConstellationSVG}')()
+const con88=new Function(file('src/constellations88.js')+';return {CONSTELLATIONS_88,CONSTELLATION_BY_ID,ZODIAC_SIGNS,ZODIAC_IDS,ZODIAC_BY_ID,formatRaDec,ensureConstellations88,isConstellations88Loaded,getConstellations88,getConstellationById}')()
 const insc=new Function(file('src/inscriptions.js')+';return {INSCRIPTIONS_88,NATAL_INSCRIPTIONS_12,getConstellationInscription,constellationGlyphSVG,ZODIAC_GLYPH_PATHS,ELEMENT_GLYPH_PATHS}')()
 const astro=new Function(
  'CONSTELLATIONS_88','CONSTELLATION_BY_ID','ZODIAC_SIGNS','getConstellationInscription','constellationGlyphSVG',
- file('src/astrology.js')+';return {ASTRO_WEIGHTS,ELEMENT_META,DAY_RULERS,MAJOR_ASPECTS,DEFAULT_NATAL,normalizeNatal,getNatalMaxDays,getNatalSunSign,computeJulianDay,computeSolarPosition,computeLunarPhase,getDayRuler,detectMajorAspect,generateDailyReading}'
+ file('src/astrology.js')+';return {ASTRO_WEIGHTS,ELEMENT_META,DAY_RULERS,MAJOR_ASPECTS,DEFAULT_NATAL,normalizeNatal,getNatalMaxDays,getNatalSunSign,computeJulianDay,computeSolarPosition,computeLunarPhase,getDayRuler,detectMajorAspect,generateDailyReading,clearDailyReadingCache,getDailyReadingCacheSize}'
 )(con88.CONSTELLATIONS_88,con88.CONSTELLATION_BY_ID,con88.ZODIAC_SIGNS,insc.getConstellationInscription,insc.constellationGlyphSVG)
-const space=new Function('CONSTELLATIONS_88','formatRaDec',file('src/space.js')+';return {SKY_THEMES,createSkyScene,createRippleScene,constellationFloat,spawnShootingStar}')(con88.CONSTELLATIONS_88,con88.formatRaDec)
+const space=new Function('CONSTELLATIONS_88','formatRaDec',file('src/space.js')+';return {SKY_THEMES,withScaledAlpha,createSkyScene,createMiniWhalePod,createRippleScene,constellationFloat,spawnShootingStar}')(con88.CONSTELLATIONS_88,con88.formatRaDec)
 
 test('v1.0.0 core preserved: nested live calls & mood precedence',()=>{
  assert.equal(state.classifyCalls([{name:'read_file',phase:'start',subCalls:[{name:'bash',phase:'start'}]}]),'coding')
@@ -111,13 +115,13 @@ test('whale animations & accessories preserved; theme previews converged to 2 th
  }
  // Search pixel icon uses non-collapsing coordinates (10, not 11) so 14px UI buttons keep right/bottom edges intact
  assert.ok(!art.icon('search').includes('M11 3h1'), 'search icon avoids 14px crispEdges stroke collapse')
- // Left sidebar refinement uses stable selectors and whale-blue active indicator
+ // Left sidebar refinement uses persistent semantic selectors and whale-blue active indicator
  const cssSrc=file('src/theme.css')
  assert.match(cssSrc,/\[class\*="_root"\]:has\(\[class\*="_newSessionRow"\]\):not\(\[class\*="_collapsed"\]\) button\[class\*="_newSession"\]/)
- assert.match(cssSrc,/\[data-row-key\^="session:"\]\[class\*="_selected"\]::before/)
+ assert.match(cssSrc,/\[data-row-key\^="session:"\]:is\(\[aria-selected="true"\],\[aria-current="page"\],\[class\*="_selected"\]\)::before/)
 })
 
-test('all 88 IAU constellations have Western metadata, frameless SVG (no outer ring), and 100 unique bilingual inscriptions',()=>{
+test('all 88 IAU constellations have Western metadata, lazy catalog enrichment, and 100 unique bilingual inscriptions',()=>{
  assert.equal(con88.CONSTELLATIONS_88.length,88)
  assert.equal(con88.ZODIAC_SIGNS.length,12)
  const zodiacCount=con88.CONSTELLATIONS_88.filter(c=>c.zodiac).length
@@ -132,10 +136,6 @@ test('all 88 IAU constellations have Western metadata, frameless SVG (no outer r
   assert.equal(c.mags.length,c.stars.length)
   assert.equal(c.mags[c.alpha],1)
 
-  const svg=con88.renderConstellationSVG(c,{animate:true})
-  assert.ok(!svg.includes('tide-con-ring'),`forbidden outer astrolabe ring found in ${c.id}`)
-  assert.match(svg,/tide-con-star alpha/)
-
   const ins=insc.getConstellationInscription(c.id,c.zodiac?2:1)
   assert.ok(ins.zh&&ins.zh.length>=8&&ins.en&&ins.en.length>=16,`invalid inscription for ${c.id}`)
   assert.ok(!zhSeen.has(ins.zh),`duplicate zh inscription: ${ins.zh}`)
@@ -145,6 +145,7 @@ test('all 88 IAU constellations have Western metadata, frameless SVG (no outer r
   const glyph=insc.constellationGlyphSVG(c.id,c.element)
   assert.match(glyph,/class="tide-glyph-svg/)
   assert.match(glyph,/stroke="currentColor"/)
+  assert.ok(!glyph.includes('tide-con-ring'),`forbidden outer astrolabe ring found in ${c.id}`)
  }
 
  // Verify all 12 Tier 3 dedicated natal inscriptions are distinct from Tier 2 & Tier 1
@@ -426,9 +427,9 @@ test('model slider exposes only the reasoning strengths actually supported by th
  assert.deepEqual(effortChoices(items[2]).map(c=>c.name),['默认','关闭','高','最大'])
  for(const width of [184,232,310,346]){
   assert.equal(sliderPosition(-10,width),0)
-  assert.equal(sliderPosition(8,width),0)
+  assert.equal(sliderPosition(7,width),0)
   assert.equal(sliderPosition(width/2,width),.5)
-  assert.equal(sliderPosition(width-8,width),1)
+  assert.equal(sliderPosition(width-7,width),1)
   assert.equal(sliderPosition(width+10,width),1)
  }
 })
@@ -450,8 +451,12 @@ test('slider switches models inline without exiting and adjusts only supported s
  }
  const mount=new Function('React','h',file('src/models.js')+';return mountModelSlider')(React,h)
  let Registered
+ let teamEnabledState=false
+ const teamCalls=[],teamDefaults=[]
  const scope={
   inject(_,fn){fn(scope)},
+  remote:{agentTeams:{async setEnabled(sid,en){teamCalls.push([sid,en]);teamEnabledState=en;return {ok:true}}}},
+  get(name){return name==='configForms'?{get:k=>k==='agent-team'?{set:async(f,v)=>{teamDefaults.push([f,v]);return true}}:null}:null},
   sessions:{subagentAddress:()=>undefined},
   modelDirectories:{directoryFor:()=>null},
   slots:{inject(_,fn){fn()},register(_,comp){Registered=comp}}
@@ -480,9 +485,10 @@ test('slider switches models inline without exiting and adjusts only supported s
    return nextResult
   }
  }
- const renderTree=()=>{
+ const openedPanes=[]
+ const renderTree=(extra={})=>{
   idx=0
-  const root=Registered({sessionId:'s1',modelDirectory:directory,locked:false,reportFailure:m=>failures.push(m)})
+  const root=Registered({sessionId:'s1',modelDirectory:directory,locked:false,reportFailure:m=>failures.push(m),openPane:p=>openedPanes.push(p),useProjection:k=>k==='agentTeam'?{enabled:teamEnabledState}:undefined,...extra})
   return root.type(root.props)
  }
  const find=(node,cls)=>!node||typeof node!=='object'?null:(node.props?.className===cls?node:(node.children||[]).map(c=>find(c,cls)).find(Boolean)||null)
@@ -495,7 +501,27 @@ test('slider switches models inline without exiting and adjusts only supported s
  assert.equal(textOf(find(tree,'tide-level-current')),'高')
  assert.equal(find(tree,'tide-model-track').props['aria-valuemax'],2)
  assert.equal(find(tree,'tide-model-stops').children.length,3)
- assert.equal(find(tree,'tide-effort-pixels'),null,'pixel matrix stays off below peak effort')
+ assert.ok(find(tree,'tide-effort-pixels'),'live pixel-energy canvas renders across all supported effort tiers')
+ assert.equal(find(tree,'tide-model-track').props['data-peak'],undefined,'peak overdrive stays off below highest tier')
+ // Top-left lightning bolt toggles Agent Team directly in 1 click without opening subpane
+ const bolt=find(tree,'tide-team-bolt')
+ assert.ok(bolt,'top-left lightning bolt mounts when Agent Team projection is present')
+ assert.equal(bolt.props.role,'switch')
+ assert.equal(bolt.props['data-team-on'],'false')
+ await bolt.props.onClick({stopPropagation(){}})
+ assert.deepEqual(teamCalls.at(-1),['s1',true],'first click enables Agent Team directly')
+ assert.deepEqual(teamDefaults.at(-1),['defaultEnabled',true])
+ assert.equal(openedPanes.length,0,'1-click toggle must NOT navigate into a subpane')
+ tree=renderTree()
+ assert.equal(find(tree,'tide-team-bolt').props['data-team-on'],'true','lightning bolt lights up when Agent Team is enabled')
+ await find(tree,'tide-team-bolt').props.onClick({stopPropagation(){}})
+ assert.deepEqual(teamCalls.at(-1),['s1',false],'second click disables Agent Team directly')
+ tree=renderTree()
+ assert.equal(find(tree,'tide-team-bolt').props['data-team-on'],'false')
+ // Top-right reset icon resets non-default effort back to default
+ const resetBtn=find(tree,'tide-effort-reset')
+ assert.ok(resetBtn,'top-right effort reset button renders symmetrically')
+ assert.equal(resetBtn.props['data-dirty'],'false','reset button stays quiet while already on default effort')
 
  // Clicking model name opens inline model picker; pin button & 1-4 shortcuts work without closing
  let stopCount=0
@@ -531,6 +557,13 @@ test('slider switches models inline without exiting and adjusts only supported s
  tree=renderTree()
  nextResult={ok:false,error:{code:'session/writer-held'}}
  await find(tree,'tide-model-track').props.onKeyDown({key:'ArrowLeft',preventDefault(){},stopPropagation(){}})
+ assert.deepEqual(selected.at(-1),{provider:'deepseek-account',model:'m1',reasoningEffort:'high'})
+ // Shifting to low makes top-right reset icon active and restores default (high) on click
+ snap={...snap,current:{provider:'deepseek-account',model:'m1',reasoningEffort:'low'}}
+ tree=renderTree()
+ const dirtyReset=find(tree,'tide-effort-reset')
+ assert.equal(dirtyReset.props['data-dirty'],'true')
+ await dirtyReset.props.onClick({stopPropagation(){}})
  assert.deepEqual(selected.at(-1),{provider:'deepseek-account',model:'m1',reasoningEffort:'high'})
  assert.equal(failures.at(-1),'会话正在其他窗口使用')
 
@@ -610,17 +643,19 @@ test('native sci-fi ASCII whale layering, character ripples, magnetic pixel matr
  assert.ok(effortMagnet(1.12)<1.12&&effortMagnet(1.12)>1,'magnet pulls smoothly toward nearest detent')
  assert.ok(effortMagnet(0.88)>0.88&&effortMagnet(0.88)<1,'magnet pulls symmetrically from below')
  for(const theme of ['midnight','dawn']){
-  let cells=0
-  const canvas={
-   width:432,height:40,
+  let peakCells=0,midCells=0
+  const mkCanvas=counter=>({
+   width:484,height:44,
    getContext(){return {
     fillStyle:'',globalAlpha:1,
     setTransform(){},clearRect(){},save(){},restore(){},beginPath(){},roundRect(){},clip(){},
-    fillRect(){cells++}
+    fillRect(){counter()}
    }}
-  }
-  drawEffortPixelField(canvas,1200,false,theme)
-  assert.ok(cells>100,`peak pixel matrix fills crisp 4-row grid in ${theme}`)
+  })
+  drawEffortPixelField(mkCanvas(()=>{peakCells++}),1200,false,theme,{progress:1,peak:true,peakMix:1})
+  drawEffortPixelField(mkCanvas(()=>{midCells++}),1200,false,theme,{progress:0.55,peak:false,peakMix:0})
+  assert.ok(peakCells>100,`peak pixel matrix fills dynamic energy grid in ${theme}`)
+  assert.ok(midCells>50,`non-peak effort tier renders live starlight-tide pixel stream in ${theme}`)
  }
 
  // 4. Streak calculation & astronomical voyage milestone grounded in real sessions
@@ -644,11 +679,12 @@ test('native sci-fi ASCII whale layering, character ripples, magnetic pixel matr
  assert.match(css,/body\[data-tides\]:not\(\[data-tides-native-whale\]\) \[data-home-whale\]\{display:none\}/)
  assert.match(css,/body\[data-tides\]\[data-tides-native-whale\] \[data-home-whale\]\{/)
  assert.match(css,/\.tide-stats-grid\{[^}]*grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/)
- assert.match(css,/\[data-phase=active\] \[data-conversation-scroll\]\{[^}]*mask-image:linear-gradient/)
+ assert.match(css,/:is\(\[data-phase=active\],\[data-content-phase=active\]\) \[data-conversation-scroll\]\{[^}]*mask-image:linear-gradient/)
 })
 
 test('tour controls stay quiet at rest and the native model menu follows both themes',()=>{
  const css=file('src/theme.css')
+ const paletteCss=palettes.buildPaletteCss()
  const clientSrc=file('src/client.js')
 
  assert.ok(!/onDblClick|['"]dblclick['"]/.test(clientSrc),'tour must not advance on an implicit double click')
@@ -657,7 +693,7 @@ test('tour controls stay quiet at rest and the native model menu follows both th
  assert.match(clientSrc,/InscriptionPlaque,\{reading,tour\}/,'touring syncs the inscription plaque live with the sky canvas')
  assert.match(clientSrc,/巡游预览/)
  assert.match(clientSrc,/用巡游按钮切换 88 星座/)
- assert.match(css,/\.tide-tour\{[^}]*opacity:\.42;[^}]*transition:opacity 180ms ease/)
+ assert.match(css,/\.tide-tour\{[^}]*opacity:\.54;[^}]*transition:opacity 180ms ease/)
  assert.match(css,/\.tide-tour:hover,\.tide-tour:focus-within\{opacity:1\}/)
  assert.match(css,/\.tide-tour-btn\{[^}]*border:0;[^}]*background:transparent;/,'tour arrows are borderless glyphs')
  assert.match(css,/@media\(hover:none\)\{\.tide-tour\{opacity:\.72\}/)
@@ -667,8 +703,8 @@ test('tour controls stay quiet at rest and the native model menu follows both th
  assert.match(css,/data-composer-card[^\n]*button\[class\*="_trigger"\]\[aria-haspopup="menu"\]:hover:not\(:disabled\),/)
  assert.match(css,/button\[role="menuitemradio"\]\[aria-checked="true"\]/)
  assert.match(css,/body\[data-tides\] \[data-model-menu\] input\[class\*="_search"\]:focus/)
- assert.match(css,/--tide-menu-shadow:0 22px 56px rgba\(0,0,0,\.64\)/)
- assert.match(css,/--tide-menu-shadow:0 20px 52px rgba\(15,18,24,\.15\)/)
+ assert.match(paletteCss,/--tide-menu-shadow:0 22px 56px rgba\(0,0,0,\.64\)/)
+ assert.match(paletteCss,/--tide-menu-shadow:0 20px 52px rgba\(15,18,24,\.15\)/)
  assert.match(css,/\[data-menu-group-heading\]/)
  assert.ok(!/caret-shape\s*:\s*block/.test(css),'block caret should not obscure typed characters')
  assert.match(css,/caret-shape:bar/)
@@ -814,4 +850,349 @@ test('poetic dual-theme names and full ZH/EN bilingual switching across settings
  },2,.016,[],[],0,false,'idle')
  assert.ok(texts.some(t=>t.includes('ORION')),'English sky renders constellation caption')
  assert.ok(texts.every(t=>!/[\u4e00-\u9fff]/.test(t)),'English sky caption contains no Chinese characters')
+})
+
+test('re-entrant theme/change never wipes --tide-* tokens and single-source palettes inject full CSS',async()=>{
+ const built=file('./client.js')
+ const paletteCss=palettes.buildPaletteCss()
+ // Single-source palettes must inject full --tide-* tokens into built CSS so ThemePresenter token clears can never leave black-on-dark text
+ assert.match(paletteCss,/body\[data-tides=midnight\][^{]*\{[^}]*--tide-ink:#f2f3f5;[^}]*--tide-heat-4:#f0f2f5;/)
+ assert.match(paletteCss,/body\[data-tides=dawn\][^{]*\{[^}]*--tide-ink:#15181e;[^}]*--tide-heat-4:#181c22;/)
+ assert.ok(built.includes('--tide-ink:#f2f3f5;')&&built.includes('--tide-ink:#15181e;'),'built client.js embeds generated dual-theme CSS tokens')
+ assert.ok(file('src/theme.css').includes('%%palettes%%'),'theme.css consumes build-time single-source palettes')
+
+ // Reproduce the exact DSH 0.4.0-rc.2 bug: plugin registers theme/change BEFORE host ThemePresenter,
+ // then host adopt() emits 'dark'. Deferred microtask restoration must ensure ThemePresenter finishes on tides-midnight.
+ const styleMap=new Map(),dataset={},listeners=[]
+ const fakeBody={
+  dataset,
+  style:{fontSize:'',setProperty(k,v){styleMap.set(k,v)},removeProperty(k){styleMap.delete(k)}},
+  toggleAttribute(){},removeAttribute(){}
+ }
+ const fakeDoc={
+  hidden:false,
+  head:{appendChild(){}},
+  body:fakeBody,
+  createElement(){return {textContent:'',className:'',style:{setProperty(){}},setAttribute(){},removeAttribute(){},hasAttribute(){return false},remove(){}}},
+  getElementById(){return null},querySelector(){return null},
+  addEventListener(){},removeEventListener(){}
+ }
+ let mod
+ new Function('window','document','localStorage','matchMedia','requestAnimationFrame','cancelAnimationFrame',built)(
+  {addEventListener(){},removeEventListener(){},__ModuleLoader__:{load(m){mod=m.factory(()=>({}))}}},
+  fakeDoc,{getItem(){return null},setItem(){},removeItem(){}},
+  ()=>({matches:false,addEventListener(){},removeEventListener(){}}),()=>1,()=>{}
+ )
+ const themes=new Map([['dark',{id:'dark',colorScheme:'dark',tokens:{}}]])
+ let active=themes.get('dark')
+ const emit=snap=>{for(const fn of [...listeners])fn(snap)}
+ const fakeTheme={
+  register(def){themes.set(def.id,def);return ()=>themes.delete(def.id)},
+  getTheme(){return {active}},
+  setTheme(id){active=themes.get(id);emit({active})}
+ }
+ let disposeA=null,disposeB=null
+ const fakeCtx={
+  effect(fn){disposeA=fn()},
+  inject(deps,fn){
+   if(deps.includes('theme'))fn({
+    theme:fakeTheme,
+    on(ev,cb){if(ev==='theme/change')listeners.push(cb);return ()=>{}},
+    effect(f){disposeB=f()}
+   })
+  }
+ }
+ // 1. Mount plugin FIRST (its theme/change listener is registered before ThemePresenter)
+ mod.apply(fakeCtx)
+ // 2. Mount simulated host ThemePresenter AFTER plugin
+ let appliedId=null,appliedKeys=[]
+ const presenterApply=snap=>{
+  for(const k of appliedKeys)styleMap.delete(k)
+  appliedKeys=[]
+  appliedId=snap.active.id
+  for(const [k,v] of Object.entries(snap.active.tokens||{})){styleMap.set(k,v);appliedKeys.push(k)}
+ }
+ presenterApply(fakeTheme.getTheme())
+ listeners.push(presenterApply)
+ assert.equal(appliedId,'tides-midnight')
+
+ // 3. Host adopt() forces 'dark' — previously our sync setTheme ran first, then stale 'dark' wiped all tokens!
+ fakeTheme.setTheme('dark')
+ await new Promise(r=>queueMicrotask(r))
+ assert.equal(appliedId,'tides-midnight','ThemePresenter must settle on tides-midnight after host adopt()')
+ assert.equal(styleMap.get('--tide-ink'),'#f2f3f5','--tide-ink must remain intact after re-entrant theme/change')
+ assert.equal(styleMap.get('--tide-bg'),'#000000','--tide-bg must remain pure OLED black')
+ disposeB?.();disposeA?.()
+})
+
+test('constellation catalog lazy-loads on first access and dead SVG renderer is removed',()=>{
+ const fresh=new Function(file('src/constellations88.js')+';return {CONSTELLATIONS_88,CONSTELLATION_BY_ID,isConstellations88Loaded,getConstellations88,getConstellationById}')()
+ assert.equal(fresh.isConstellations88Loaded(),false,'evaluating constellations88.js must NOT eagerly compute 88 constellations')
+ assert.ok(!file('src/constellations88.js').includes('renderConstellationSVG'),'unused runtime renderConstellationSVG removed')
+ const ori=fresh.getConstellationById('Ori')
+ assert.equal(fresh.isConstellations88Loaded(),true,'first read triggers lazy one-time enrichment')
+ assert.equal(ori.en,'Orion')
+ assert.equal(typeof ori.eclipticLon,'number')
+ assert.equal(fresh.getConstellations88().length,88)
+ assert.equal(fresh.CONSTELLATION_BY_ID.Tau.zh,'金牛座')
+})
+
+test('daily astrology reading caches hits by date+natal and evicts cleanly past LRU cap',()=>{
+ astro.clearDailyReadingCache()
+ assert.equal(astro.getDailyReadingCacheSize(),0)
+ const d1=new Date('2027-01-01T12:00:00')
+ const n1={enabled:true,month:9,day:8}
+ const r1=astro.generateDailyReading(d1,n1)
+ const r2=astro.generateDailyReading(new Date('2027-01-01T20:45:00'),{enabled:true,month:9,day:8})
+ assert.strictEqual(r1,r2,'same local day and natal config hits exact cached object')
+ assert.equal(astro.getDailyReadingCacheSize(),1)
+
+ const rAnon=astro.generateDailyReading(d1,{enabled:false,month:9,day:8})
+ assert.notStrictEqual(r1,rAnon,'disabling natal uses distinct cache slot')
+ assert.equal(astro.getDailyReadingCacheSize(),2)
+
+ for(let i=0;i<22;i++){
+  astro.generateDailyReading(new Date(2027,1,1+i,12,0,0),null)
+ }
+ assert.ok(astro.getDailyReadingCacheSize()<=16,'LRU cache stays strictly bounded at <=16 entries')
+})
+
+test('frame throttling, typing yield, listener hygiene, whale rapid-click and semantic selectors',()=>{
+ const clientSrc=file('src/client.js')
+ const modelsSrc=file('src/models.js')
+ const cssSrc=file('src/theme.css')
+
+ // M1: mountHeroChipLayout rAF-coalesces body mutations and matches both data-phase and data-content-phase
+ assert.match(clientSrc,/const scheduleSync=\(\)=>\{if\(!syncRaf\)syncRaf=requestAnimationFrame\(sync\)\}/)
+ assert.match(clientSrc,/attributeFilter:\['data-phase','data-content-phase'\]/)
+
+ // M2: SpaceSky caps chat quiet sky to 30fps, restricts typing yield to editable fields, and halts rAF while busy
+ assert.match(clientSrc,/const FRAME_MS=hero\?1000\/60:1000\/30/)
+ assert.match(clientSrc,/if\(document\.hidden\|\|!onscreen\|\|busy\)\{last=0;nextPaintAt=0;return\}/)
+ assert.match(clientSrc,/if\(!editable\)return/)
+ assert.match(clientSrc,/if\(raf\)\{cancelAnimationFrame\(raf\);raf=0;last=0;nextPaintAt=0\}/)
+ assert.match(clientSrc,/busyTimer=setTimeout\(\(\)=>\{busy=false;start\(\)\},180\)/)
+
+ // M3: Peak effort pixel canvas pauses on document.hidden via visibilitychange
+ assert.match(modelsSrc,/if\(typeof document!=='undefined'&&document\.hidden\)return/)
+ assert.match(modelsSrc,/document\.addEventListener\('visibilitychange',onVis\)/)
+ assert.match(modelsSrc,/document\.removeEventListener\('visibilitychange',onVis\)/)
+
+ // M4: withScaledAlpha memoization produces identical scaled rgba values
+ assert.equal(space.withScaledAlpha('rgba(200, 210, 255, 0.5)',0.5),'rgba(200,210,255,0.250)')
+ assert.equal(space.withScaledAlpha('rgba(200, 210, 255, 0.5)',0.5),'rgba(200,210,255,0.250)')
+
+ // M5: Whale rapid-click chaining, ResizeObserver patrol width cache, and pop timer cleanup
+ assert.match(clientSrc,/now-lastTriggerAtRef\.current<140/)
+ assert.match(clientSrc,/playbackRef\.current\.cancel\(\)/)
+ assert.match(clientSrc,/popTimersRef\.current\.add\(tid\)/)
+ assert.match(clientSrc,/for\(const tid of popTimersRef\.current\)clearTimeout\(tid\)/)
+ assert.match(clientSrc,/if\(pause>0\)\{pause--;return\}/)
+
+ // S3: Only one window 'tide-sector-change' listener across the entire client (owned by Frame)
+ const sectorListeners=clientSrc.match(/addEventListener\('tide-sector-change'/g)||[]
+ assert.equal(sectorListeners.length,1,'TourControls must receive tour from Frame instead of adding a duplicate listener')
+
+ // S5 & S6: Zero transient animation attributes; persistent semantic selectors & alignment fixes in place
+ assert.ok(!cssSrc.includes('data-sidebar-animating'),'transient sidebar animation attribute must stay eliminated')
+ assert.match(cssSrc,/\.tide-picker-list\{[^}]*margin:0 -8px;/)
+ assert.match(cssSrc,/\.tide-mood-tag\{[^}]*right:calc\(100% \+ 8px\);/)
+ assert.match(cssSrc,/\.tide-pet:has\(\.tide-acc-host\) \.tide-mood-tag\{right:calc\(100% \+ 26px\)\}/)
+})
+
+test('DSH 0.3 & 0.4 manifest compatibility and clean isolated desktop install / unlink / reinstall round-trip',()=>{
+ const pkg=JSON.parse(file('package.json'))
+ // Compatible with both DSH 0.3.x (>=0.3.0-rc.3) and 0.4.x
+ assert.equal(pkg.engines.dsh,'>=0.3.0-rc.3')
+ assert.equal(pkg.exports['./package.json'],'./package.json')
+ assert.equal(pkg.exports['./cordis.patch.yml'],'./cordis.patch.yml')
+ assert.ok(!pkg.files.some(f=>f.startsWith('scripts/')||f.startsWith('src/')),'dev scripts and raw sources stay excluded from published package')
+
+ // Isolated temporary DSH_HOME round-trip verifying clean install, check, unlink, idempotent unlink, and reinstall
+ const sandbox=fs.mkdtempSync(path.join(os.tmpdir(),'dsh-pixel-tides-rt-'))
+ try{
+  const fakeHome=path.join(sandbox,'.dsh')
+  const profile=path.join(fakeHome,'profiles','desktop')
+  fs.mkdirSync(path.join(profile,'node_modules'),{recursive:true})
+  const origPkg=JSON.stringify({
+   name:'dsh-profile-desktop',
+   dependencies:{'@deepseek-ai/dsh-desktop-host':'0.4.0-rc.2'},
+   dsh:{profile:{bundles:['@deepseek-ai/dsh-desktop-host']}}
+  },null,2)+'\n'
+  const origLock=[
+   "lockfileVersion: '9.0'",
+   '',
+   'importers:',
+   '  .:',
+   '    dependencies:',
+   '      @deepseek-ai/dsh-desktop-host:',
+   '        specifier: 0.4.0-rc.2',
+   '        version: 0.4.0-rc.2',
+   ''
+  ].join('\n')
+  const pkgPath=path.join(profile,'package.json')
+  const lockPath=path.join(profile,'pnpm-lock.yaml')
+  const linkDest=path.join(profile,'node_modules','dsh-pixel-tides')
+  fs.writeFileSync(pkgPath,origPkg)
+  fs.writeFileSync(lockPath,origLock)
+
+  const script=path.join(dir,'scripts','install-desktop.mjs')
+  const run=(...args)=>execFileSync(process.execPath,[script,...args],{env:{...process.env,DSH_HOME:fakeHome},encoding:'utf8',stdio:'pipe'})
+
+  assert.match(run('--check'),/Checked \(not installed\)/)
+  assert.match(run('--unlink'),/Already unlinked/,'--unlink is safely idempotent when not installed')
+
+  // Probe whether this environment permits NTFS junction / symlink creation
+  let canLink=false
+  const probeLink=path.join(sandbox,'probe-link')
+  try{
+   fs.symlinkSync(dir,probeLink,process.platform==='win32'?'junction':'dir')
+   fs.unlinkSync(probeLink)
+   canLink=true
+  }catch{}
+
+  if(canLink){
+   assert.match(run(),/Installed dsh-pixel-tides/)
+   assert.ok(fs.lstatSync(linkDest).isSymbolicLink(),'install creates symlink/junction')
+   assert.match(run('--check'),/Linked:/)
+   assert.match(run('--reinstall'),/Installed dsh-pixel-tides/)
+   assert.ok(fs.lstatSync(linkDest).isSymbolicLink(),'reinstall leaves clean symlink/junction')
+   assert.match(run('--unlink'),/Unlinked dsh-pixel-tides/)
+   assert.equal(fs.existsSync(linkDest),false,'unlink removes symlink cleanly')
+   assert.equal(fs.readFileSync(pkgPath,'utf8'),origPkg,'unlink restores package.json byte-for-byte')
+   assert.equal(fs.readFileSync(lockPath,'utf8'),origLock,'unlink restores pnpm-lock.yaml byte-for-byte')
+   assert.match(run('--unlink'),/Already unlinked/,'second --unlink is safely idempotent')
+  }else{
+   // Even when sandbox blocks symlink creation, install failure must roll back package.json & pnpm-lock.yaml cleanly
+   assert.throws(()=>run(),/EPERM/)
+   assert.equal(fs.readFileSync(pkgPath,'utf8'),origPkg,'failed install leaves package.json untouched')
+   assert.equal(fs.readFileSync(lockPath,'utf8'),origLock,'failed install leaves pnpm-lock.yaml untouched')
+  }
+ }finally{
+  fs.rmSync(sandbox,{recursive:true,force:true})
+ }
+})
+
+test('Alabaster Dawn stays cool platinum-white (zero yellow cast) and mini sci-fi whales breach restrainedly in both directions',()=>{
+ const dawn=space.SKY_THEMES.dawn
+ // Every Dawn milkyGlow / beaconHalo / sunCorona wash must stay cool (blue >= red, zero yellow/ochre cast)
+ for(const col of [...dawn.milkyGlow,dawn.beaconHalo,dawn.sunCorona]){
+  const m=col.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/)
+  assert.ok(m,`valid rgba token: ${col}`)
+  assert.ok(Number(m[3])>=Number(m[1]),`Dawn wash ${col} must stay cool platinum/silver without yellowing`)
+ }
+ // Restrained mini sci-fi whales: max 2 horizon lanes, alternating left/right directions, never in upper sky
+ const pod=space.createMiniWhalePod(1200,640,'dawn',dawn,520279)
+ assert.ok(pod.lanes.length>=1&&pod.lanes.length<=2,'strictly restrained to 1-2 open-water lanes')
+ const dirs=new Set()
+ let quietSamples=0,activeSamples=0
+ for(let t=0;t<40;t+=0.5){
+  const list=pod.sampleState(t,false)
+  if(list.length===0)quietSamples++
+  else activeSamples++
+  for(const w of list){
+   dirs.add(w.dir)
+   assert.ok(w.y>=640*0.72&&w.y<=640+12,`breaching mini whale stays strictly near waterline (y=${w.y})`)
+  }
+ }
+ assert.deepEqual([...dirs].sort((a,b)=>a-b),[-1,1],'mini whales alternate breaching both leftward and rightward')
+ assert.ok(quietSamples>activeSamples*0.5,'plenty of calm open-water rest between breaches')
+})
+
+test('English mode syncs host locale bi-directionally, translates hero headline fallback, and keeps Dawn cool-white',()=>{
+ const built=file('./client.js')
+ const cssSrc=file('src/theme.css')
+ const modelsSrc=file('src/models.js')
+
+ // 1. Zero yellow/beige leaks in Dawn miniScene preview and native fallback menu CSS
+ const dawnTile=art.miniScene('dawn')
+ assert.ok(!/#dec89a|#bfa46f/i.test(dawnTile),'Dawn miniScene preview must stay cool platinum-silver without yellow tint')
+ assert.ok(dawnTile.includes('#eef2f9')&&dawnTile.includes('#8c9bb5'),'Dawn miniScene uses cool silver-pearl sun tones')
+ assert.ok(!/#faf5e9|#e6e2da|#926622/i.test(cssSrc),'Dawn fallback menu CSS contains zero yellow/beige colors')
+ assert.ok(!/body\[data-tides\] \[data-phase=hero\] /.test(cssSrc),'all hero CSS selectors support both data-phase and data-content-phase')
+
+ // 2. Effort labels map cleanly to English even when host provides localized Chinese effort names
+ const {effortChoices}=new Function(modelsSrc+';return {effortChoices}')()
+ const cnEfforts=[{id:'low',name:'低'},{id:'high',name:'高'},{id:'max',name:'最大'}]
+ const choice={selection:{provider:'deepseek-account',model:'m1'},reasoning:{defaultEffort:'high',efforts:cnEfforts}}
+ assert.deepEqual(effortChoices(choice,'high','en').map(x=>x.name),['Low','High','Max'])
+ assert.match(modelsSrc,/\/\[\\u4e00-\\u9fff\]\/\.test\(nativeTeam\.title\)/,'English team tooltip never mixes Chinese native label')
+
+ // 3. Bi-directional ctx.locale sync + Hero headline DOM fallback ("探索未至之境" -> "Into the Unknown", "预览版" -> "Preview")
+ const makeMockRuntime=(initialStorage,initialHostLocale)=>{
+  const store=new Map(Object.entries(initialStorage||{}))
+  const dataset={}
+  const localeCalls=[]
+  let hostLocale=initialHostLocale
+  let onLocaleChange=null
+  const textNode={nodeType:3,nodeValue:'探索未至之境'}
+  const badgeNode={nodeType:1,textContent:'预览版',matches:sel=>sel.includes('_previewBadge'),closest:()=>null,childNodes:[]}
+  const headlineEl={nodeType:1,childNodes:[textNode,badgeNode],matches:()=>false,closest:()=>null}
+  const fakeBody={
+   dataset,
+   style:{fontSize:'',setProperty(){},removeProperty(){}},
+   toggleAttribute(){},removeAttribute(){}
+  }
+  const fakeDoc={
+   hidden:false,
+   head:{appendChild(){}},
+   body:fakeBody,
+   createElement(){return {textContent:'',className:'',style:{setProperty(){}},setAttribute(){},removeAttribute(){},hasAttribute(){return false},remove(){}}},
+   getElementById(){return null},
+   querySelector(sel){return sel.includes('_headline')?headlineEl:null},
+   addEventListener(){},removeEventListener(){}
+  }
+  let mod
+  new Function('window','document','localStorage','matchMedia','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','MutationObserver',built)(
+   {addEventListener(){},removeEventListener(){},__ModuleLoader__:{load(m){mod=m.factory(()=>({}))}}},
+   fakeDoc,
+   {getItem:k=>store.has(k)?store.get(k):null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)},
+   ()=>({matches:false,addEventListener(){},removeEventListener(){}}),
+   fn=>{fn();return 1},()=>{},
+   class{observe(){}disconnect(){}},
+   class{observe(){}disconnect(){}}
+  )
+  const disposes=[]
+  const fakeLocale={
+   getLocale(){return {active:hostLocale}},
+   setLocale(id){localeCalls.push(id);hostLocale=id;onLocaleChange?.({active:id})}
+  }
+  mod.apply({
+   effect(fn){disposes.push(fn())},
+   inject(deps,fn){
+    if(deps.includes('locale'))fn({
+     locale:fakeLocale,
+     on(ev,cb){if(ev==='locale/change')onLocaleChange=cb;return ()=>{}},
+     effect(f){disposes.push(f())}
+    })
+   }
+  })
+  return {
+   dataset,localeCalls,textNode,badgeNode,store,
+   emitHostLocale(id){hostLocale=id;onLocaleChange?.({active:id})},
+   dispose(){disposes.forEach(d=>{try{d?.()}catch{}})}
+  }
+ }
+
+ // Case A: Fresh install on English DSH automatically adopts host 'en' & translates fallback headline
+ const rtA=makeMockRuntime(null,'en')
+ assert.equal(rtA.dataset.tidesLang,'en','fresh install adopts host English locale')
+ assert.equal(rtA.localeCalls.length,0,'fresh install does not overwrite host locale')
+ assert.equal(rtA.textNode.nodeValue,'Into the Unknown','Hero headline translates cleanly in EN mode')
+ assert.equal(rtA.badgeNode.textContent,'Preview','Hero preview badge translates cleanly in EN mode')
+ // Switching host locale back to 'zh' restores headline cleanly and syncs prefs
+ rtA.emitHostLocale('zh')
+ assert.equal(rtA.dataset.tidesLang,'zh')
+ assert.equal(rtA.textNode.nodeValue,'探索未至之境','Hero headline restores original Chinese cleanly')
+ assert.equal(rtA.badgeNode.textContent,'预览版','Hero preview badge restores original Chinese cleanly')
+ rtA.dispose()
+
+ // Case B: Saved 'en' preference in Pixel Tides pushes 'en' to host locale.setLocale on boot & cleans up on dispose
+ const rtB=makeMockRuntime({'dsh-pixel-tides/v2':JSON.stringify({lang:'en'})},'zh')
+ assert.deepEqual(rtB.localeCalls,['en'],'saved EN preference syncs host locale via locale.setLocale("en")')
+ assert.equal(rtB.dataset.tidesLang,'en')
+ assert.equal(rtB.textNode.nodeValue,'Into the Unknown')
+ rtB.dispose()
+ assert.equal(rtB.textNode.nodeValue,'探索未至之境','dispose restores patched headline DOM text cleanly')
+ assert.equal(rtB.badgeNode.textContent,'预览版','dispose restores patched badge DOM text cleanly')
 })

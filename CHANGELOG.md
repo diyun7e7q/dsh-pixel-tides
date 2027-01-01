@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.4.0 (2027-01-01)
+
+### Added
+- **Compact always-live pixel-energy effort slider & 1-click Agent Team toggle (`src/models.js`, `src/theme.css`)**: Redesigned the native model menu card into a sleek `224px` centered layout (`18px` rail, `14×18px` grooved thumb, `22×22px` symmetric corner controls). Renders a live 30fps Starlight-Tide pixel energy stream on Low/Medium/High and ignites into a cosmic violet-cyan plasma matrix at Peak effort (pausing cleanly when hidden or under reduced-motion). Promoted Agent Team into a top-left `⚡` 1-click direct toggle (`remote.agentTeams.setEnabled` + `configForms` default sync, hiding the redundant bottom native row) paired with a top-right `↺` reset-to-default effort button.
+- **Restrained directional breaching mini sci-fi whales (`src/space.js`)**: Added 1–2 lower-horizon open-water lanes where sculpted monochrome `0/1` mini sci-fi whales intermittently emerge, arc in alternating left/right directions with trailing binary micro-droplets, and plunge back beneath pixel waterline ripples — strictly confined near the horizon so the upper constellation vault stays clear.
+- **Bi-directional DSH native locale sync (`src/client.js`, `src/models.js`)**: Switching `中文 | EN` in Pixel Tides Settings now syncs directly with DSH's native `locale` service (`ctx.locale.setLocale`), translating the entire host UI (`Into the Unknown`, `Preview`, sidebar, composer, settings, and menus) alongside Pixel Tides, adopting the host locale automatically on fresh installs, and including a clean Hero headline DOM fallback for older DSH `0.3.x` builds.
+- **Single-source dual-theme palettes & inner-loop verification (`src/palettes.js`, `scripts/verify-visual.mjs`)**: Extracted `THEME_PALETTES` into `src/palettes.js` shared between build-time CSS injection (`%%palettes%%`) and runtime `themeDefinition()`, added a reusable Headless Chrome 5-view visual verification harness (`npm run verify:visual`), added `npm run verify:all` and idempotent `--reinstall` / `--unlink` desktop linker support, and excluded `src/` and `scripts/` from published npm packages.
+
+### Improved
+- **Cool platinum-white Alabaster Dawn parity (`src/space.js`, `src/art.js`, `src/theme.css`)**: Upgraded Alabaster Dawn to match Nocturne Tide's celestial richness (700 stars, 44 beacons, platinum-silver morning sun with optical corona, obsidian-ink star atlas) while eliminating all yellow/beige tints across the sky canvas, Settings preview tile, ASCII ripples, and fallback native menus.
+- **Core performance & responsiveness audit (`src/constellations88.js`, `src/astrology.js`, `src/space.js`, `src/client.js`)**: Converted the 88-constellation catalog to true on-demand lazy loading and removed unused runtime SVG code; added a bounded 16-entry LRU cache on `generateDailyReading()`; memoized `withScaledAlpha()` and cached 128×128 radial halo sprites; capped active-chat sky to 30fps with editable-only typing yield that genuinely halts rAF while typing; coalesced Hero layout mutations via rAF; deduplicated `tide-sector-change` listeners; and improved whale rapid-click interruption (140ms) with `ResizeObserver`-cached patrol width and unmount timer cleanup.
+
+### Fixed
+- **DSH `0.4.0-rc.2` re-entrant `theme/change` token wipe (`src/client.js`)**: Deferred theme re-assertion via `queueMicrotask` and embedded full `--tide-*` palette tokens in the injected stylesheet so host `ThemePresenter` can never settle with cleared dark-mode CSS variables.
+- **English mode completeness & DSH 0.4 Hero hover (`src/models.js`, `src/theme.css`)**: Prevented localized Chinese host effort labels or native Agent Team titles from leaking into English tooltips/headers, and aligned the remaining Hero workspace button hover rule to `:is([data-phase=hero],[data-content-phase=hero])`.
+
 ## 2.3.0 (2026-12-31)
 
 ### Added

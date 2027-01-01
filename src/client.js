@@ -99,48 +99,17 @@ function loadPrefs(){
  return prefs
 }
 
+function hasSavedLang(){
+ try{
+  const raw=localStorage.getItem(storageKey)
+  if(!raw)return false
+  const obj=JSON.parse(raw)
+  return obj?.lang==='zh'||obj?.lang==='en'
+ }catch{return false}
+}
+
 function themeDefinition(which){
- const key=which==='dawn'?'dawn':'midnight'
- const dark=key==='midnight'
- const palette=dark
-  // Pure Black OLED (#000000): default primary theme, crisp luminance hierarchy, Blue Whale accent
-  ?{
-   bg:'#000000',side:'#08090d',panel:'#101114',tile:'#16181c',box:'#0c0d0f',sel:'#1c1e24',
-   line:'#22242a',focus:'#5a6070',ink:'#f2f3f5',sub:'#a3a8b3',dim:'#686e7a',
-   accent:'#f2f3f5','accent-fg':'#08080a',link:'#d8dde6',
-   'insc-title':'#f2f3f5','insc-latin':'#aeb4c0','insc-zh':'#e2e5eb','insc-en':'#858b98','insc-meta':'#686e7a','insc-tier3':'#dfd0b4',
-   'whale-blue':'#5c7bff','whale-light':'#e6ebff',
-   'heat-0':'#16171a','heat-1':'#2b2e35','heat-2':'#555b66','heat-3':'#959ca8','heat-4':'#f0f2f5'
-  }
-  // Pure White Minimalist (#ffffff): strictly NO high-saturation blue; Blue Whale is the sole vivid color accent
-  :{
-   bg:'#ffffff',side:'#f7f8fa',panel:'#f3f4f6',tile:'#ffffff',box:'#ffffff',sel:'#eceef2',
-   line:'#e4e6eb',focus:'#525a66',ink:'#15181e',sub:'#505763',dim:'#7a828f',
-   accent:'#181c22','accent-fg':'#ffffff',link:'#2e343e',
-   'insc-title':'#15181e','insc-latin':'#505763','insc-zh':'#232830','insc-en':'#69717e','insc-meta':'#7a828f','insc-tier3':'#8f7950',
-   'whale-blue':'#4d6bfe','whale-light':'#dfe6ff',
-   'heat-0':'#f0f1f4','heat-1':'#d4d8df','heat-2':'#9ea5b1','heat-3':'#5b6270','heat-4':'#181c22'
-  }
- const tokens={}
- for(const [k,v] of Object.entries(palette))tokens['--tide-'+k]=v
- const alias=(value,keys)=>keys.split(' ').forEach(key=>tokens['--dsw-alias-'+key]=value)
- alias(palette.bg,'bg-base bg-layer-1 bg-layer-2')
- alias(palette.box,'bg-layer-3')
- alias(palette.panel,'bg-module-platform bg-overlay interactive-bg-hover-solid')
- alias(palette.line,'border-l1 border-l2 border-l2-darkmode-thin border-l3 border-l4 settings-card-stroke')
- alias(palette.ink,'label-primary label-primary-bluish label-primary-dimmed brand-text')
- alias(palette.sub,'label-secondary label-tertiary')
- alias(palette.dim,'label-caption label-dimmed')
- alias(palette.link,'state-business-primary')
- alias(palette.sel,'state-business-tertiary interactive-bg-active')
- for(const [k,v] of Object.entries({
-  'input-major':palette.box,
-  'sidebar-fill':palette.side,
-  'sidebar-nav-item-active':palette.sel,
-  'sidebar-nav-item-active-accent':palette.sel,
-  bubble:dark?'#141519':'#f4f5f7',
-  'bubble-highlight':palette.sel
- }))tokens['--dsw-specific-'+k]=v
+ const {key,colorScheme,tokens}=buildThemeTokens(which)
  const icons={},mapping={
   'search-outline':'search','plus-outline':'plus','settings-outline':'gear','clock-outline':'clock',
   'chevron-down-outline':'down','chevron-right-outline':'right','panel-left-outline':'leftbar',
@@ -150,15 +119,46 @@ function themeDefinition(which){
   'cordis-plugin-outline':'plugin','plugin-pinwheel-outline':'plugin','alarm-clock-outline':'clock',
   'checklist-outline':'plan','ellipsis-outline':'more'
  }
- for(const [key,name] of Object.entries(mapping))for(const w of ['regular','medium']){
-  const id='dsw-icon-'+key+'-'+w
+ for(const [iconKey,name] of Object.entries(mapping))for(const w of ['regular','medium']){
+  const id='dsw-icon-'+iconKey+'-'+w
   if(document.getElementById(id))icons[id]=icon(name).match(/<svg.*<\/svg>/)[0]
  }
- return {id:'tides-'+key,colorScheme:dark?'dark':'light',tokens,icons}
+ return {id:'tides-'+key,colorScheme,tokens,icons}
 }
 
-function mountHeroChipLayout(){
- let stack=null,seat=null,row=null,sizes=null,muts=null
+function mountHeroChipLayout(getLang){
+ let stack=null,seat=null,row=null,sizes=null,muts=null,syncRaf=0
+ const patchedNodes=new Map()
+ const syncHeadline=()=>{
+  const en=typeof getLang==='function'&&getLang()==='en'
+  const headline=document.querySelector(':is([data-phase="hero"],[data-content-phase="hero"]) [class*="_headline"]')
+  if(en&&headline){
+   const walk=el=>{
+    for(const n of el.childNodes||[]){
+     if(n.nodeType===3){
+      const raw=n.nodeValue||'',trim=raw.trim()
+      if(trim==='探索未至之境'){
+       if(!patchedNodes.has(n))patchedNodes.set(n,raw)
+       n.nodeValue=raw.replace('探索未至之境','Into the Unknown')
+      }
+     }else if(n.nodeType===1){
+      if(n.matches?.('[class*="_previewBadge"]')&&n.textContent?.trim()==='预览版'){
+       if(!patchedNodes.has(n))patchedNodes.set(n,n.textContent)
+       n.textContent='Preview'
+      }else if(!n.closest?.('.tide-hero')){
+       walk(n)
+      }
+     }
+    }
+   }
+   walk(headline)
+  }else if(!en&&patchedNodes.size){
+   for(const [node,orig] of patchedNodes){
+    try{if(node.nodeType===3)node.nodeValue=orig;else node.textContent=orig}catch{}
+   }
+   patchedNodes.clear()
+  }
+ }
  const observe=()=>{
   sizes?.disconnect()
   if(seat)sizes?.observe(seat)
@@ -190,7 +190,10 @@ function mountHeroChipLayout(){
   }
  }
  const sync=()=>{
-  const nextSeat=document.querySelector('[data-phase="hero"] [class*="_heroWorkspaceRow"]')
+  syncRaf=0
+  syncHeadline()
+  const nextSeat=document.querySelector(':is([data-phase="hero"],[data-content-phase="hero"]) [class*="_heroWorkspaceRow"]')
+  if(!nextSeat&&!stack)return
   const nextStack=nextSeat?.closest('[class*="_composerHero"]')||null
   if(nextStack!==stack){
    stack?.style.removeProperty('--tide-workspace-seat')
@@ -199,21 +202,30 @@ function mountHeroChipLayout(){
   }
   const nextRow=stack?.querySelector('[data-composer-card] > [class*="_row"]')||null
   if(nextSeat!==seat||nextRow!==row){seat=nextSeat;row=nextRow;observe()}
-  measure()
+  if(stack&&seat)measure()
  }
+ const scheduleSync=()=>{if(!syncRaf)syncRaf=requestAnimationFrame(sync)}
  try{
   sizes=new ResizeObserver(measure)
-  muts=new MutationObserver(sync)
-  muts.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-phase']})
+  muts=new MutationObserver(scheduleSync)
+  muts.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['data-phase','data-content-phase']})
   sync()
   window.addEventListener('resize',measure,{passive:true})
  }catch{}
- return ()=>{
-  sizes?.disconnect()
-  muts?.disconnect()
-  window.removeEventListener('resize',measure)
-  stack?.style.removeProperty('--tide-workspace-seat')
-  stack?.removeAttribute('data-tide-hero-stacked')
+ return {
+  syncHeadline,
+  dispose(){
+   if(syncRaf){cancelAnimationFrame(syncRaf);syncRaf=0}
+   for(const [node,orig] of patchedNodes){
+    try{if(node.nodeType===3)node.nodeValue=orig;else node.textContent=orig}catch{}
+   }
+   patchedNodes.clear()
+   sizes?.disconnect()
+   muts?.disconnect()
+   window.removeEventListener('resize',measure)
+   stack?.style.removeProperty('--tide-workspace-seat')
+   stack?.removeAttribute('data-tide-hero-stacked')
+  }
  }
 }
 
@@ -235,7 +247,19 @@ function apply(ctx){
  document.head.appendChild(style)
  let themeApi=null
  let applyingTheme=false
+ let localeApi=null
+ let applyingLocale=false
+ let heroLayout=null
  let fallbackTokens=[]
+ const toLang=id=>String(id||'').toLowerCase().startsWith('en')?'en':'zh'
+ const syncHostLocale=lang=>{
+  if(!localeApi?.setLocale)return
+  const target=lang==='en'?'en':'zh'
+  const cur=String(localeApi.getLocale?.()?.active||'')
+  if(cur===target)return
+  applyingLocale=true
+  try{localeApi.setLocale(target)}catch{}finally{applyingLocale=false}
+ }
 
  const clearFallbackTokens=()=>{
   for(const k of fallbackTokens)document.body.style.removeProperty(k)
@@ -275,6 +299,9 @@ function apply(ctx){
  runWhen(['theme'],scope=>{
   if(!scope.theme?.register||!scope.theme?.setTheme)return
   themeApi=scope.theme
+  let disposed=false
+  let restoreQueued=false
+  const defer=typeof queueMicrotask==='function'?queueMicrotask:fn=>Promise.resolve().then(fn)
   const disposers=['midnight','dawn'].map(which=>{
    const def=themeDefinition(which)
    try{return scope.theme.register(def)}catch{
@@ -282,24 +309,67 @@ function apply(ctx){
    }
   })
   const offTheme=scope.on?.('theme/change',snap=>{
-   if(applyingTheme||!themeApi)return
+   if(disposed||applyingTheme||!themeApi)return
    const want='tides-'+prefs.theme
-   if(snap?.active?.id!==want){
-    applyingTheme=true
-    try{themeApi.setTheme(want)}catch{}finally{applyingTheme=false}
+   if(snap?.active?.id!==want&&!restoreQueued){
+    // Defer re-assertion out of the synchronous theme/change dispatch so downstream
+    // host ThemePresenter finishes applying the stale event first, then receives ours last.
+    restoreQueued=true
+    defer(()=>{
+     restoreQueued=false
+     if(disposed||!themeApi)return
+     const target='tides-'+prefs.theme
+     if(themeApi.getTheme?.()?.active?.id===target)return
+     applyingTheme=true
+     try{themeApi.setTheme(target)}catch{applyFallbackTokens(prefs.theme)}finally{applyingTheme=false}
+    })
    }
   })
   sync()
   scope.effect?.(()=>()=>{
+   disposed=true
    offTheme?.()
    disposers.forEach(d=>{try{d?.()}catch{}})
    if(themeApi===scope.theme)themeApi=null
+  })
+ })
+ // Sync language bi-directionally with DSH's native locale service so switching EN/中文 translates the entire host UI
+ // (including the Hero "Into the Unknown / 探索未至之境" headline, Preview badge, sidebar and composer) cleanly.
+ runWhen(['locale'],scope=>{
+  if(!scope.locale?.getLocale)return
+  localeApi=scope.locale
+  if(hasSavedLang()){
+   syncHostLocale(prefs.lang)
+  }else{
+   const hostLang=toLang(scope.locale.getLocale()?.active)
+   if(hostLang!==prefs.lang){
+    prefs={...prefs,lang:hostLang}
+    sync()
+    heroLayout?.syncHeadline?.()
+    subs.forEach(fn=>fn())
+   }
+  }
+  const offLocale=scope.on?.('locale/change',snap=>{
+   if(applyingLocale)return
+   const next=toLang(snap?.active)
+   if(next!==prefs.lang){
+    prefs={...prefs,lang:next}
+    try{localStorage.setItem(storageKey,JSON.stringify(prefs))}catch{}
+    sync()
+    heroLayout?.syncHeadline?.()
+    subs.forEach(fn=>fn())
+   }
+  })
+  scope.effect?.(()=>()=>{
+   offLocale?.()
+   if(localeApi===scope.locale)localeApi=null
   })
  })
  const update=(k,v)=>{
   prefs={...prefs,[k]:v}
   try{localStorage.setItem(storageKey,JSON.stringify(prefs))}catch{}
   sync()
+  if(k==='lang'){syncHostLocale(v);heroLayout?.syncHeadline?.()}
   subs.forEach(fn=>fn())
  }
  const updateNatal=patch=>{
@@ -307,12 +377,14 @@ function apply(ctx){
   update('natal',next)
  }
  const resetPrefs=()=>{
-  prefs={...base,natal:{...DEFAULT_NATAL}}
+  const keepLang=localeApi?toLang(localeApi.getLocale?.()?.active):base.lang
+  prefs={...base,lang:keepLang,natal:{...DEFAULT_NATAL}}
   try{
    localStorage.removeItem(legacyStorageKey)
    localStorage.setItem(storageKey,JSON.stringify(prefs))
   }catch{}
   sync()
+  heroLayout?.syncHeadline?.()
   subs.forEach(fn=>fn())
  }
  sync()
@@ -377,8 +449,13 @@ function apply(ctx){
    el.setAttribute('data-tide-caret','1')
   }catch{hideCaret()}
  }
- const scheduleCaret=()=>{if(!caretRaf)caretRaf=requestAnimationFrame(positionCaret)}
+ const isComposerInput=()=>Boolean(document.activeElement?.matches?.('[data-composer-card] [contenteditable=true]'))
+ const scheduleCaret=()=>{
+  if(!caretTarget&&!isComposerInput())return
+  if(!caretRaf)caretRaf=requestAnimationFrame(positionCaret)
+ }
  const markTyping=()=>{
+  if(!caretTarget&&!isComposerInput())return
   if(caretEl.hasAttribute('data-show')){
    caretEl.setAttribute('data-typing','')
    clearTimeout(typingTimer)
@@ -400,9 +477,10 @@ function apply(ctx){
  window.addEventListener('blur',hideCaret)
  window.addEventListener('resize',scheduleCaret)
  document.addEventListener('visibilitychange',onVis)
- const unmountHeroLayout=mountHeroChipLayout()
+ heroLayout=mountHeroChipLayout(()=>prefs.lang)
  ctx.effect?.(()=>()=>{
-  unmountHeroLayout()
+  heroLayout?.dispose?.()
+  heroLayout=null
   clearFallbackTokens()
   style.remove()
   cancelAnimationFrame(caretRaf)
@@ -431,7 +509,7 @@ function apply(ctx){
  })
 
  const usePrefs=()=>React.useSyncExternalStore(fn=>(subs.add(fn),()=>subs.delete(fn)),()=>prefs)
- mountModelSlider(ctx,()=>usePrefs().lang)
+ mountModelSlider(ctx,()=>usePrefs().lang,()=>usePrefs().theme)
 
  // Automatically refreshes across local midnight without restarting DSH
  function useDailyKey(){
@@ -488,9 +566,11 @@ function apply(ctx){
   const btnRef=React.useRef(null)
   const hoverRef=React.useRef(false)
   const playbackRef=React.useRef(null)
+  const lastTriggerAtRef=React.useRef(0)
   const lastReactionRef=React.useRef(null)
   const comboRef=React.useRef({count:0,at:0})
   const popSeq=React.useRef(0)
+  const popTimersRef=React.useRef(new Set())
   const moving=p.motion&&!p.reduce&&!p.eco&&!media.matches
 
   const spawnPops=React.useCallback((kindName,combo=1)=>{
@@ -506,17 +586,25 @@ function apply(ctx){
     batch.push({id,kind,dx,delay:i*72})
    }
    setPops(prev=>[...prev.slice(-6),...batch])
-   setTimeout(()=>{
+   const tid=setTimeout(()=>{
+    popTimersRef.current.delete(tid)
     const ids=new Set(batch.map(x=>x.id))
     setPops(prev=>prev.filter(x=>!ids.has(x.id)))
    },1150)
+   popTimersRef.current.add(tid)
   },[])
 
   const trigger=React.useCallback((forced,withPops=true)=>{
-   if(playbackRef.current||document.hidden||state==='sleep')return
+   if(document.hidden||state==='sleep')return
+   const now=Date.now()
+   if(playbackRef.current){
+    if(forced||now-lastTriggerAtRef.current<140)return
+    playbackRef.current.cancel()
+    playbackRef.current=null
+   }
    const art=btnRef.current?.querySelector('.tide-whale-art')
    if(!art)return
-   const now=Date.now()
+   lastTriggerAtRef.current=now
    const combo=forced?1:(now-comboRef.current.at<1800?comboRef.current.count+1:1)
    if(!forced)comboRef.current={count:combo,at:now}
    const next=forced||(combo>=5&&combo%5===0?(lastReactionRef.current==='flip'?'spout':'flip'):pickPetReaction(Math.random,lastReactionRef.current))
@@ -549,14 +637,22 @@ function apply(ctx){
     setSwim({x:0,dir:-1})
     return
    }
-   let x=0,dir=-1,pause=34
+   let x=0,dir=-1,pause=34,cardW=0
+   const card=btnRef.current?.closest('[data-composer-card]')||null
+   const syncCardW=()=>{cardW=card?card.getBoundingClientRect().width:0}
+   syncCardW()
+   const ro=card&&typeof ResizeObserver==='function'?new ResizeObserver(entries=>{
+    const w=entries[0]?.contentRect?.width
+    if(typeof w==='number'&&w>0)cardW=w
+    else syncCardW()
+   }):null
+   if(card)ro?.observe(card)
    const timer=setInterval(()=>{
     if(document.hidden||hoverRef.current||playbackRef.current)return
-    const card=btnRef.current?.closest('[data-composer-card]')
-    const cardW=card?card.getBoundingClientRect().width:0
+    if(pause>0){pause--;return}
+    if(cardW<=0)syncCardW()
     const maxTravel=Math.max(0,Math.min(520,Math.round(cardW-p.size-56)))
     if(maxTravel<40){if(x!==0){x=0;setSwim({x:0,dir:-1})};return}
-    if(pause>0){pause--;return}
     const step=Math.max(1,Math.round(1.6*p.speed))
     x+=dir*step
     if(x<=-maxTravel){x=-maxTravel;dir=1;pause=Math.round(28+Math.random()*36)}
@@ -564,7 +660,7 @@ function apply(ctx){
     else if(Math.random()<.008){pause=Math.round(18+Math.random()*26)}
     setSwim({x,dir})
    },55)
-   return ()=>clearInterval(timer)
+   return ()=>{clearInterval(timer);ro?.disconnect()}
   },[hero,p.patrol,p.size,p.speed,moving,state])
 
   React.useEffect(()=>{
@@ -574,6 +670,8 @@ function apply(ctx){
   React.useEffect(()=>()=>{
    playbackRef.current?.cancel()
    playbackRef.current=null
+   for(const tid of popTimersRef.current)clearTimeout(tid)
+   popTimersRef.current.clear()
   },[])
 
   const whaleHtml=React.useMemo(()=>whale(state==='sleep'?4:0,state,false,p.hat),[state,p.hat])
@@ -684,7 +782,7 @@ function apply(ctx){
    const baseFreq=p.frequency
    const isRipples=heroMode==='ripples'
    const withBinaryMist=heroMode==='starwhale'
-   const FRAME_MS=1000/60
+   const FRAME_MS=hero?1000/60:1000/30
    let width=0,height=0,ratio=1,scene=null,rippleScene=null,raf=0,last=0,nextPaintAt=0,elapsed=0,busy=false,busyTimer=0,onscreen=true,nextAuto=Math.min(2.6,baseFreq*0.3)
    const shots=[],bursts=[]
    const rebuild=()=>{
@@ -736,32 +834,28 @@ function apply(ctx){
    }
    const tick=now=>{
     raf=0
-    if(document.hidden||!onscreen){last=0;nextPaintAt=0;return}
+    if(document.hidden||!onscreen||busy){last=0;nextPaintAt=0;return}
     let dt=0
     if(last){
      dt=Math.min(.05,Math.max(0,(now-last)/1000))
      elapsed+=dt
     }
     last=now
-    if(!busy){
-     if(nextPaintAt===0||now>=nextPaintAt){
-      nextPaintAt=nextPaintAt===0||now-nextPaintAt>FRAME_MS*2?now+FRAME_MS:nextPaintAt+FRAME_MS
-      if(!isRipples&&baseFreq>0&&elapsed>=nextAuto){
-       const s=spawnShootingStar(width,scene?scene.horizonY:height)
-       s.born=elapsed*p.speed
-       shots.push(s)
-       nextAuto=elapsed+Math.max(6,baseFreq/Math.max(.5,p.speed))
-      }
-      paint(dt)
+    if(nextPaintAt===0||now>=nextPaintAt){
+     nextPaintAt=nextPaintAt===0||now-nextPaintAt>FRAME_MS*2?now+FRAME_MS:nextPaintAt+FRAME_MS
+     if(!isRipples&&baseFreq>0&&elapsed>=nextAuto){
+      const s=spawnShootingStar(width,scene?scene.horizonY:height)
+      s.born=elapsed*p.speed
+      shots.push(s)
+      nextAuto=elapsed+Math.max(6,baseFreq/Math.max(.5,p.speed))
      }
-    }else{
-     nextPaintAt=0
+     paint(dt)
     }
     if(!still)raf=requestAnimationFrame(tick)
    }
    const start=()=>{
     if(still){paint(0);return}
-    if(!raf&&!document.hidden&&onscreen){last=0;nextPaintAt=0;raf=requestAnimationFrame(tick)}
+    if(!raf&&!busy&&!document.hidden&&onscreen){last=0;nextPaintAt=0;raf=requestAnimationFrame(tick)}
    }
    const onResize=()=>{rebuild();paint(0)}
    const ro=new ResizeObserver(onResize)
@@ -821,15 +915,18 @@ function apply(ctx){
     paint(0)
     start()
    }
-   // Yield decorative sky frames while actively typing (inspired by dsh-claude-desktop-theme), keeping clock continuous.
+   // Yield decorative sky frames while actively typing in an editable field, halting rAF cleanly until typing pauses.
    const onKeyDown=e=>{
-    if(!['Shift','Control','Alt','Meta'].includes(e.key)&&!e.ctrlKey&&!e.metaKey){
-     busy=true
-     clearTimeout(busyTimer)
-     busyTimer=setTimeout(()=>{busy=false},180)
-    }
+    if(still||e.ctrlKey||e.metaKey||['Shift','Control','Alt','Meta'].includes(e.key))return
+    const t=e.target
+    const editable=Boolean(t&&(t.isContentEditable||t.tagName==='INPUT'||t.tagName==='TEXTAREA'))
+    if(!editable)return
+    busy=true
+    if(raf){cancelAnimationFrame(raf);raf=0;last=0;nextPaintAt=0}
+    clearTimeout(busyTimer)
+    busyTimer=setTimeout(()=>{busy=false;start()},180)
    }
-   const onBlur=()=>{clearTimeout(busyTimer);busy=false}
+   const onBlur=()=>{clearTimeout(busyTimer);if(busy){busy=false;start()}}
    const onVis=()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;last=0;nextPaintAt=0}else start()}
    const io=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
     onscreen=entries.some(entry=>entry.isIntersecting)
@@ -1087,17 +1184,9 @@ function apply(ctx){
  }
 
  // Discoverable, keyboard-friendly star tour synced with the hero sky canvas.
- function TourControls({reading}){
+ function TourControls({reading,tour}){
   const p=usePrefs()
   const en=p.lang==='en'
-  const [tour,setTour]=React.useState(null)
-  const dayKey=reading?.dateKey||''
-  React.useEffect(()=>{setTour(null)},[dayKey])
-  React.useEffect(()=>{
-   const on=ev=>{const d=ev?.detail;if(d&&typeof d.index==='number')setTour(d.index===0?null:d)}
-   window.addEventListener('tide-sector-change',on)
-   return ()=>window.removeEventListener('tide-sector-change',on)
-  },[])
   const enabled=p.sky&&p.constellations&&p.heroBg!=='native-whale'&&p.heroBg!=='ripples'&&(p.theme!=='dawn'||p.skyLight)
   if(!enabled||!reading?.constellation)return null
   const send=action=>{try{window.dispatchEvent(new CustomEvent('tide-tour',{detail:{action}}))}catch{}}
@@ -1109,7 +1198,7 @@ function apply(ctx){
     h('span',{className:'tide-tour-k'},tourTitle),
     tour?h('span',{className:'tide-tour-name'},en?con.en:con.zh):null,
     tour&&!en?h('span',{className:'tide-tour-en'},con.en.toUpperCase()):null,
-    tour?h('span',{className:'tide-tour-count'},`${tour.index} / ${CONSTELLATIONS_88.length}`):null
+    tour?h('span',{className:'tide-tour-count'},`${tour.index} / ${getConstellations88().length}`):null
    ),
    h('button',{type:'button',className:'tide-tour-btn',onClick:()=>send('next'),'aria-label':en?'Next constellation':'巡游下一座星座',title:en?'Next constellation':'下一座星座'},'›'),
    tour?h('button',{type:'button',className:'tide-tour-reset',onClick:()=>send('reset')},en?'Today':'回到今日'):null
@@ -1134,7 +1223,7 @@ function apply(ctx){
    showHeroStack?h('div',{className:'tide-hero-stack'},
     h(ActivityCard,{useSessions}),
     h(InscriptionPlaque,{reading,tour}),
-    showTour?h(TourControls,{reading}):null
+    showTour?h(TourControls,{reading,tour}):null
    ):null,
    children
   )
@@ -1176,7 +1265,7 @@ function apply(ctx){
    const selected=p.theme===which
    return h('button',{type:'button',className:'tide-tile '+which,'aria-pressed':selected,onClick:()=>update('theme',which)},
     h('span',{className:'tide-mini','aria-hidden':true,dangerouslySetInnerHTML:{__html:miniScene(which)+whale(0,'idle',true,p.hat)}}),
-    h('span',null,label,selected?' ✓':''))
+    h('span',null,h('span',null,label),selected?h('span',{className:'tide-tile-check','aria-hidden':true},'✓'):null))
   }
 
   const onMonthChange=val=>{
