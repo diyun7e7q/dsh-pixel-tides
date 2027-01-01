@@ -4,7 +4,7 @@
 
 # Pixel Tides v2.4
 
-**Nocturne Tide (Pure Black OLED) & cool platinum-white Alabaster Dawn themes for DeepSeek Harness — with bi-directional host ZH/EN locale sync, 3-tier 88-constellation starfield with breaching mini sci-fi whales, compact 1-click Agent Team & live pixel-energy effort slider, and 8-trick interactive pixel whale.**
+**Nocturne Tide (Pure Black OLED) & cool platinum-white Alabaster Dawn themes for DeepSeek Harness — with bi-directional host ZH/EN locale sync, 3-tier 88-constellation starfield with breaching mini sci-fi whales, zero-lag GPU starlight effort slider with 1-click Agent Team bolt, and 8-trick interactive pixel whale.**
 
 [简体中文](README.md) · English
 
@@ -36,7 +36,7 @@ Switching **中文 | EN** in Settings syncs bi-directionally with DeepSeek Harne
 - **100 Unique Bilingual Inscriptions & Optional Local Typography**: Only Ark Pixel 12px is bundled. Latin titles and Chinese inscriptions prefer locally installed `Cinzel`, `Noto Serif SC`, or `LXGW WenKai` via CSS variables and fall back to system serif fonts when absent; those three fonts are not distributed with the plugin.
 - **Reading comfort**: The activity range tabs now consistently scope session count, active days, peak hour, top workspace, running count, and heatmap emphasis. The heatmap supports keyboard navigation and persistent selection; reduced-motion and low-power settings remain available, and Settings can restore all defaults with a two-step confirmation.
 
-- **Compact Model Effort Slider & 1-Click Agent Team**: Clicking the native model trigger opens a compact `224px` centered card featuring an always-live 30fps pixel-energy track (Starlight-Tide blue stream on Low/Medium/High; cosmic violet-cyan plasma overdrive at Peak), a top-left `⚡` 1-click direct toggle for Agent Team, a top-right `↺` reset-to-default button, and an inline non-closing model picker with search, pinned favorites, and `1`–`4` shortcuts.
+- **Zero-Lag Starlight Effort Slider & 1-Click Agent Team**: Clicking the native model trigger opens a sleek `216 × 81px` horizontal card with an `18px` full-pill whale-blue starlight track and `22px` proud white circular thumb driven purely by GPU `transform: translate3d` (zero canvas loop, zero backdrop-filter blur over the starfield, zero React re-renders during drag), a bare top-left `⚡` 1-click toggle for Agent Team (hollow matte gray OFF vs bright glowing solid blue ON, hiding the redundant bottom native row), a top-right `↺` reset-to-default icon, and an inline non-closing model picker with search, pinned favorites, and `1`–`4` shortcuts.
 - **Core Performance & Clean Lifecycle**: Lazy-loaded 88-constellation catalog, bounded 16-entry daily astrology LRU cache, memoized radial halo sprites, 30fps quiet chat cap, editable-only typing frame yield, microtask-deferred `theme/change` safety for DSH `0.4.x`, and clean idempotent desktop linking.
 
 ## Development & Tests

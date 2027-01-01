@@ -28,7 +28,6 @@ const inscSrc=read('src/inscriptions.js')
 const astroSrc=read('src/astrology.js')
 const spaceSrc=read('src/space.js')
 const stateSrc=read('src/state.js')
-const modelsSrc=read('src/models.js')
 
 const helpers=new Function(artSrc+'\n'+conSrc+'\n'+inscSrc+'\n'+astroSrc+'\n'+stateSrc+';return {icon,whale,miniScene,particleSVG,ACCESSORIES,ACCESSORY_LABELS,ACCESSORY_LABELS_EN,generateDailyReading,formatRaDec,summarizeSessions,voyageMilestone}')()
 const reading=helpers.generateDailyReading(new Date('2027-01-01T12:00:00'),{enabled:true,month:9,day:8})
@@ -288,65 +287,86 @@ function buildWidgetsHtml(theme,lang='zh'){
  const dark=theme==='midnight',en=lang==='en'
  const themeNames=en?{midnight:'Nocturne Tide',dawn:'Alabaster Dawn'}:{midnight:'玄夜星潮',dawn:'素昼晴汐'}
  const hatLabels=en?helpers.ACCESSORY_LABELS_EN:helpers.ACCESSORY_LABELS
+ // Mirror real DSH 0.4 ModelSelect._menu (min-width: 240px) + nested data-slot/data-slot-item + native agent-team button
+ const dshMenuCss=`
+  ._9r0rkG_menu{box-sizing:border-box;width:fit-content;min-width:min(240px,100vw - 24px);max-width:min(420px,100vw - 24px);padding:4px;display:flex;flex-direction:column;position:relative;overflow:hidden}
+  ._4xPJAW_material{position:absolute;inset:0;z-index:-1;backdrop-filter:blur(24px);pointer-events:none}
+  ._9r0rkG_cell{height:34px;padding:0 8px;display:flex;align-items:center}
+ `
  return `<!doctype html><html><head><meta charset="utf-8"><style>
 html{margin:0;padding:0;min-height:100%;}
-body{margin:0;padding:24px;background:var(--tide-bg);display:grid;grid-template-columns:236px minmax(0,1fr);gap:24px;align-items:start;box-sizing:border-box;min-height:100vh;}
+body{margin:0;padding:24px;background:var(--tide-bg);display:grid;grid-template-columns:228px minmax(0,1fr);gap:24px;align-items:start;box-sizing:border-box;min-height:100vh;}
+${dshMenuCss}
 ${css}
 .demo-wrap{border:1px solid var(--tide-line);border-radius:12px;padding:18px 20px;background:var(--tide-panel);}
 </style></head>
 <body data-tides="${theme}" data-tides-lang="${lang}" data-tides-font="" ${dark?'data-ds-dark-theme=""':''}>
   <div style="display:flex;flex-direction:column;gap:14px;">
-    <div data-model-menu="">
-      <div class="tide-model-panel">
-        <div class="tide-model-head">
-          <div class="tide-model-side tide-model-side-left">
-            <button class="tide-team-bolt" data-model-menu-pane="agent-team" data-team-on="true" title="${en?'Agent Team · On':'智能体团队协作 · 已开启'}"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 1.5L3.8 9.2h4.1L6.6 14.5l5.6-7.7H8.1L9.4 1.5Z"/></svg></button>
-          </div>
-          <div class="tide-model-center">
-            <span class="tide-level-stage" data-longest="${en?'XHigh':'极高'}"><span class="tide-level-current">${en?'High':'高'}</span></span>
-            <button class="tide-model-name"><span>DeepSeek-V4.1-Flash</span></button>
-          </div>
-          <div class="tide-model-side tide-model-side-right">
-            <button class="tide-effort-reset" data-dirty="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 6.2A5.2 5.2 0 1 1 3.8 10.6"/><path d="M2.8 3.6v2.9h2.9"/></svg></button>
-          </div>
-        </div>
-        <div class="tide-model-track" style="--pos:0.5">
-          <div class="tide-model-rail">
-            <div class="tide-model-fill"></div>
-            <div class="tide-ultra-fallback"></div>
-            <canvas id="pix-mid" class="tide-effort-pixels"></canvas>
-            <div class="tide-model-stops"><span class="tide-model-stop"></span><span class="tide-model-stop" data-default="" data-current=""></span><span class="tide-model-stop"></span></div>
-          </div>
-          <div class="tide-model-knob"></div>
-        </div>
-      </div>
-    </div>
-    <div data-model-menu="">
-      <div class="tide-model-panel" data-peak="">
-        <div class="tide-model-head">
-          <div class="tide-model-side tide-model-side-left">
-            <button class="tide-team-bolt" data-model-menu-pane="agent-team" data-team-on="false" title="${en?'Agent Team · Off':'智能体团队协作 · 已关闭'}"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 1.5L3.8 9.2h4.1L6.6 14.5l5.6-7.7H8.1L9.4 1.5Z"/></svg></button>
-          </div>
-          <div class="tide-model-center">
-            <span class="tide-level-stage" data-longest="${en?'XHigh':'极高'}"><span class="tide-level-current">${en?'XHigh':'极高'}</span></span>
-            <button class="tide-model-name"><span>DeepSeek-V4.1-Flash</span></button>
-          </div>
-          <div class="tide-model-side tide-model-side-right">
-            <button class="tide-effort-reset" data-dirty="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 6.2A5.2 5.2 0 1 1 3.8 10.6"/><path d="M2.8 3.6v2.9h2.9"/></svg></button>
+    <div data-model-menu="" class="_9r0rkG_menu">
+      <div class="_4xPJAW_material"></div>
+      <button role="menuitem" class="_9r0rkG_cell">模型</button>
+      <div data-slot="conversation.input.model.options" style="display:contents">
+        <div data-slot-item="" style="display:contents">
+          <div class="tide-model-panel">
+            <div class="tide-model-head">
+              <div class="tide-model-side tide-model-side-left">
+                <button class="tide-team-bolt" data-team-on="true" title="${en?'Agent Team · On':'智能体团队协作 · 已开启'}"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="0.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9.3 1.4L3.5 9.1h4.2L6.4 14.6l6.1-7.8H8.3L9.3 1.4Z"/></svg></button>
+              </div>
+              <div class="tide-model-center">
+                <span class="tide-level-current">${en?'High':'高'}</span>
+                <button class="tide-model-name"><span>DeepSeek-V4.1-Flash</span></button>
+              </div>
+              <div class="tide-model-side tide-model-side-right">
+                <button class="tide-effort-reset" data-dirty="false"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 6.2A5.2 5.2 0 1 1 3.8 10.6"/><path d="M2.8 3.6v2.9h2.9"/></svg></button>
+              </div>
+            </div>
+            <div class="tide-model-track" style="--pos:0.5">
+              <div class="tide-model-rail">
+                <div class="tide-model-stops"><span class="tide-model-stop"></span><span class="tide-model-stop" data-default="" data-current=""></span><span class="tide-model-stop"></span></div>
+                <div class="tide-model-fill"><span class="tide-model-stars tide-model-stars-a"></span><span class="tide-model-stars tide-model-stars-b"></span></div>
+              </div>
+              <div class="tide-model-knob-carrier"><div class="tide-model-knob"></div></div>
+            </div>
           </div>
         </div>
-        <div class="tide-model-track" data-peak="" style="--pos:1">
-          <div class="tide-model-rail">
-            <div class="tide-model-fill"></div>
-            <div class="tide-ultra-fallback"></div>
-            <canvas id="pix" class="tide-effort-pixels"></canvas>
-            <div class="tide-model-stops"><span class="tide-model-stop"></span><span class="tide-model-stop" data-default=""></span><span class="tide-model-stop" data-current=""></span></div>
-          </div>
-          <div class="tide-model-knob"></div>
+        <div data-slot-item="" style="display:contents">
+          <button type="button" role="menuitem" data-model-menu-pane="agent-team">智能体团队协作 关闭</button>
         </div>
       </div>
     </div>
-    <div data-model-menu="">
+    <div data-model-menu="" class="_9r0rkG_menu">
+      <div class="_4xPJAW_material"></div>
+      <div data-slot="conversation.input.model.options" style="display:contents">
+        <div data-slot-item="" style="display:contents">
+          <div class="tide-model-panel" data-peak="">
+            <div class="tide-model-head">
+              <div class="tide-model-side tide-model-side-left">
+                <button class="tide-team-bolt" data-team-on="false" title="${en?'Agent Team · Off':'智能体团队协作 · 已关闭'}"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.3 1.4L3.5 9.1h4.2L6.4 14.6l6.1-7.8H8.3L9.3 1.4Z"/></svg></button>
+              </div>
+              <div class="tide-model-center">
+                <span class="tide-level-current">${en?'XHigh':'极高'}</span>
+                <button class="tide-model-name"><span>DeepSeek-V4.1-Flash</span></button>
+              </div>
+              <div class="tide-model-side tide-model-side-right">
+                <button class="tide-effort-reset" data-dirty="true"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 6.2A5.2 5.2 0 1 1 3.8 10.6"/><path d="M2.8 3.6v2.9h2.9"/></svg></button>
+              </div>
+            </div>
+            <div class="tide-model-track" data-peak="" style="--pos:1">
+              <div class="tide-model-rail">
+                <div class="tide-model-stops"><span class="tide-model-stop"></span><span class="tide-model-stop" data-default=""></span><span class="tide-model-stop" data-current=""></span></div>
+                <div class="tide-model-fill"><span class="tide-model-stars tide-model-stars-a"></span><span class="tide-model-stars tide-model-stars-b"></span></div>
+              </div>
+              <div class="tide-model-knob-carrier"><div class="tide-model-knob"></div></div>
+            </div>
+          </div>
+        </div>
+        <div data-slot-item="" style="display:contents">
+          <button type="button" role="menuitem" data-model-menu-pane="agent-team">智能体团队协作 开启</button>
+        </div>
+      </div>
+    </div>
+    <div data-model-menu="" class="_9r0rkG_menu">
+      <div class="_4xPJAW_material"></div>
       <div class="tide-model-panel" data-picking="">
         <div class="tide-model-head tide-model-head-picking"><button class="tide-model-name"><span>DeepSeek-V4.1-Flash</span></button></div>
         <div class="tide-model-picker">
@@ -379,15 +399,7 @@ ${css}
     <div class="tide-row">${en?'Animated whale':'动态鲸鱼'}<button role="switch" aria-checked="true"></button></div>
     <div class="tide-row">${en?'Free swim along composer':'输入框自由游动'}<button role="switch" aria-checked="true"></button></div>
   </div>
-<script>
-${modelsSrc.slice(0,modelsSrc.indexOf('const PIN_PATH'))}
-const pm=document.getElementById('pix-mid');const pmr=pm.getBoundingClientRect();
-pm.width=pmr.width*2;pm.height=pmr.height*2;
-drawEffortPixelField(pm,1500,false,${JSON.stringify(theme)},{progress:0.5,peak:false,peakMix:0});
-const pc=document.getElementById('pix');const pr=pc.getBoundingClientRect();
-pc.width=pr.width*2;pc.height=pr.height*2;
-drawEffortPixelField(pc,1500,false,${JSON.stringify(theme)},{progress:1,peak:true,peakMix:1});
-</script></body></html>`
+</body></html>`
 }
 
 const chrome=[

@@ -201,10 +201,14 @@ function mountHeroChipLayout(getLang){
    stack=nextStack
   }
   const nextRow=stack?.querySelector('[data-composer-card] > [class*="_row"]')||null
-  if(nextSeat!==seat||nextRow!==row){seat=nextSeat;row=nextRow;observe()}
-  if(stack&&seat)measure()
+  const changed=nextSeat!==seat||nextRow!==row
+  if(changed){seat=nextSeat;row=nextRow;observe()}
+  if(changed&&stack&&seat)measure()
  }
- const scheduleSync=()=>{if(!syncRaf)syncRaf=requestAnimationFrame(sync)}
+ const scheduleSync=records=>{
+  if(Array.isArray(records)&&records.length&&records.every(r=>r.target?.closest?.('[data-model-menu]')))return
+  if(!syncRaf)syncRaf=requestAnimationFrame(sync)
+ }
  try{
   sizes=new ResizeObserver(measure)
   muts=new MutationObserver(scheduleSync)
@@ -509,7 +513,7 @@ function apply(ctx){
  })
 
  const usePrefs=()=>React.useSyncExternalStore(fn=>(subs.add(fn),()=>subs.delete(fn)),()=>prefs)
- mountModelSlider(ctx,()=>usePrefs().lang,()=>usePrefs().theme)
+ mountModelSlider(ctx,()=>usePrefs().lang)
 
  // Automatically refreshes across local midnight without restarting DSH
  function useDailyKey(){
@@ -862,6 +866,7 @@ function apply(ctx){
    ro.observe(host)
    const onPointerMove=e=>{
     if(!withBinaryMist||still||document.hidden||!scene||!width||!height)return
+    if(e.target?.closest?.('[data-model-menu]'))return
     const rect=canvas.getBoundingClientRect()
     const skyH=scene.horizonY||height
     scene.setPointer?.({

@@ -427,9 +427,9 @@ test('model slider exposes only the reasoning strengths actually supported by th
  assert.deepEqual(effortChoices(items[2]).map(c=>c.name),['默认','关闭','高','最大'])
  for(const width of [184,232,310,346]){
   assert.equal(sliderPosition(-10,width),0)
-  assert.equal(sliderPosition(7,width),0)
+  assert.equal(sliderPosition(11,width),0)
   assert.equal(sliderPosition(width/2,width),.5)
-  assert.equal(sliderPosition(width-7,width),1)
+  assert.equal(sliderPosition(width-11,width),1)
   assert.equal(sliderPosition(width+10,width),1)
  }
 })
@@ -501,8 +501,9 @@ test('slider switches models inline without exiting and adjusts only supported s
  assert.equal(textOf(find(tree,'tide-level-current')),'高')
  assert.equal(find(tree,'tide-model-track').props['aria-valuemax'],2)
  assert.equal(find(tree,'tide-model-stops').children.length,3)
- assert.ok(find(tree,'tide-effort-pixels'),'live pixel-energy canvas renders across all supported effort tiers')
- assert.equal(find(tree,'tide-model-track').props['data-peak'],undefined,'peak overdrive stays off below highest tier')
+ assert.ok(find(tree,'tide-model-stars tide-model-stars-a'),'GPU starlight layer renders cleanly inside capsule fill')
+ assert.ok(find(tree,'tide-model-knob-carrier'),'circular thumb moves on GPU transform carrier')
+ assert.equal(find(tree,'tide-model-track').props['data-peak'],undefined,'peak state stays off below highest tier')
  // Top-left lightning bolt toggles Agent Team directly in 1 click without opening subpane
  const bolt=find(tree,'tide-team-bolt')
  assert.ok(bolt,'top-left lightning bolt mounts when Agent Team projection is present')
@@ -541,18 +542,18 @@ test('slider switches models inline without exiting and adjusts only supported s
  assert.equal(find(tree,'tide-model-track'),null,'no fake slider for non-reasoning model')
  assert.equal(textOf(find(tree,'tide-model-none')),'该模型不支持调节强度')
 
- // Dragging across supported stops previews peak pixel-flow matrix and commits on release
+ // Dragging across supported stops updates live step directly via DOM var (zero React re-render storm) and commits on release
  snap={...snap,current:{provider:'deepseek-account',model:'m1',reasoningEffort:'high'}}
  tree=renderTree()
- const rect={left:0,top:0,right:216,bottom:32,width:216}
- const trackEl={focus(){},setPointerCapture(){},getBoundingClientRect:()=>rect}
- find(tree,'tide-model-track').props.onPointerDown({isPrimary:true,button:0,pointerId:1,clientX:108,clientY:16,currentTarget:trackEl})
- find(tree,'tide-model-track').props.onPointerMove({pointerId:1,clientX:208,clientY:16,currentTarget:trackEl})
+ const rect={left:0,top:0,right:204,bottom:30,width:204}
+ const trackEl={focus(){},setPointerCapture(){},getBoundingClientRect:()=>rect,style:{setProperty(){}}}
+ find(tree,'tide-model-track').props.onPointerDown({isPrimary:true,button:0,pointerId:1,clientX:102,clientY:15,currentTarget:trackEl})
+ find(tree,'tide-model-track').props.onPointerMove({pointerId:1,clientX:196,clientY:15,currentTarget:trackEl})
  tree=renderTree()
  assert.equal(find(tree,'tide-model-track').props['aria-valuetext'],'极高')
  assert.equal(textOf(find(tree,'tide-level-current')),'极高')
- assert.ok(find(tree,'tide-effort-pixels'),'peak effort mounts the 30fps shimmering pixel matrix canvas')
- await find(tree,'tide-model-track').props.onPointerUp({pointerId:1,clientX:208,clientY:16,currentTarget:trackEl})
+ assert.equal(find(tree,'tide-model-track').props['data-peak'],'','peak state activates smoothly on highest effort')
+ await find(tree,'tide-model-track').props.onPointerUp({pointerId:1,clientX:196,clientY:15,currentTarget:trackEl})
  assert.deepEqual(selected.at(-1),{provider:'deepseek-account',model:'m1',reasoningEffort:'xhigh'})
 
  // Keyboard ArrowLeft steps down; writer-held failure surfaces localized message
@@ -597,8 +598,8 @@ test('slider mounts only inside the native model menu and skips restricted sessi
  assert.equal(render(entry.inject('readonly')),null)
  assert.deepEqual(seen,['normal','continuable'])
  assert.ok(!file('src/models.js').includes('conversation.input.dock'))
- assert.match(file('src/theme.css'),/\.tide-effort-pixels/)
- assert.match(file('src/theme.css'),/\.tide-ultra-fallback/)
+ assert.match(file('src/theme.css'),/\.tide-model-stars-a/)
+ assert.match(file('src/theme.css'),/backdrop-filter:none!important/)
  assert.match(file('src/theme.css'),/\[data-tides-still\] \.tide-model-panel \*[^}]*transition:none!important;animation:none!important/)
  assert.ok(file('client.js').includes(file('src/models.js')))
 })
@@ -639,26 +640,12 @@ test('native sci-fi ASCII whale layering, character ripples, magnetic pixel matr
   assert.ok(glyphs>100,`character ripples draws glyphs in ${theme}`)
  }
 
- // 3. Magnetic detent pull & 30fps peak pixel-flow canvas
- const {effortMagnet,drawEffortPixelField}=new Function(file('src/models.js')+';return {effortMagnet,drawEffortPixelField}')()
+ // 3. Magnetic detent pull & zero-canvas GPU starlight capsule contract
+ const {effortMagnet}=new Function(file('src/models.js')+';return {effortMagnet}')()
  assert.equal(effortMagnet(1),1)
  assert.ok(effortMagnet(1.12)<1.12&&effortMagnet(1.12)>1,'magnet pulls smoothly toward nearest detent')
  assert.ok(effortMagnet(0.88)>0.88&&effortMagnet(0.88)<1,'magnet pulls symmetrically from below')
- for(const theme of ['midnight','dawn']){
-  let peakCells=0,midCells=0
-  const mkCanvas=counter=>({
-   width:484,height:44,
-   getContext(){return {
-    fillStyle:'',globalAlpha:1,
-    setTransform(){},clearRect(){},save(){},restore(){},beginPath(){},roundRect(){},clip(){},
-    fillRect(){counter()}
-   }}
-  })
-  drawEffortPixelField(mkCanvas(()=>{peakCells++}),1200,false,theme,{progress:1,peak:true,peakMix:1})
-  drawEffortPixelField(mkCanvas(()=>{midCells++}),1200,false,theme,{progress:0.55,peak:false,peakMix:0})
-  assert.ok(peakCells>100,`peak pixel matrix fills dynamic energy grid in ${theme}`)
-  assert.ok(midCells>50,`non-peak effort tier renders live starlight-tide pixel stream in ${theme}`)
- }
+ assert.ok(!file('src/models.js').includes('getContext'), 'slider uses pure GPU CSS starlight with zero 2D canvas loop overhead')
 
  // 4. Streak calculation & astronomical voyage milestone grounded in real sessions
  const now=new Date('2026-04-20T15:30:00')
@@ -964,8 +951,9 @@ test('frame throttling, typing yield, listener hygiene, whale rapid-click and se
  const modelsSrc=file('src/models.js')
  const cssSrc=file('src/theme.css')
 
- // M1: mountHeroChipLayout rAF-coalesces body mutations and matches both data-phase and data-content-phase
- assert.match(clientSrc,/const scheduleSync=\(\)=>\{if\(!syncRaf\)syncRaf=requestAnimationFrame\(sync\)\}/)
+ // M1: mountHeroChipLayout rAF-coalesces body mutations, ignores model-menu churn, and matches both phase attrs
+ assert.match(clientSrc,/if\(Array\.isArray\(records\)&&records\.length&&records\.every\(r=>r\.target\?\.closest\?\.\('\[data-model-menu\]'\)\)\)return/)
+ assert.match(clientSrc,/if\(changed&&stack&&seat\)measure\(\)/)
  assert.match(clientSrc,/attributeFilter:\['data-phase','data-content-phase'\]/)
 
  // M2: SpaceSky caps chat quiet sky to 30fps, restricts typing yield to editable fields, and halts rAF while busy
@@ -975,10 +963,12 @@ test('frame throttling, typing yield, listener hygiene, whale rapid-click and se
  assert.match(clientSrc,/if\(raf\)\{cancelAnimationFrame\(raf\);raf=0;last=0;nextPaintAt=0\}/)
  assert.match(clientSrc,/busyTimer=setTimeout\(\(\)=>\{busy=false;start\(\)\},180\)/)
 
- // M3: Peak effort pixel canvas pauses on document.hidden via visibilitychange
- assert.match(modelsSrc,/if\(typeof document!=='undefined'&&document\.hidden\)return/)
- assert.match(modelsSrc,/document\.addEventListener\('visibilitychange',onVis\)/)
- assert.match(modelsSrc,/document\.removeEventListener\('visibilitychange',onVis\)/)
+ // M3: Slider uses zero JS canvas rAF loop, disables MenuSurface _material backdrop-filter, overrides host min-width, and hides nested agent-team slot row
+ assert.ok(!modelsSrc.includes('requestAnimationFrame'),'slider drag & starlight need zero JS rAF loop')
+ assert.match(cssSrc,/min-width:0!important/)
+ assert.match(cssSrc,/\[data-model-menu\]:has\(\.tide-model-panel\) > \[class\*="_material"\]\{[^}]*display:none!important/)
+ assert.match(cssSrc,/\[data-model-menu\]:has\(\.tide-model-panel\) \[data-model-menu-pane="agent-team"\]/)
+ assert.match(cssSrc,/\.tide-model-knob-carrier\{[^}]*transform:translate3d/)
 
  // M4: withScaledAlpha memoization produces identical scaled rgba values
  assert.equal(space.withScaledAlpha('rgba(200, 210, 255, 0.5)',0.5),'rgba(200,210,255,0.250)')
