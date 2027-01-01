@@ -744,7 +744,7 @@ function mountModelSlider(ctx,useLang,useTheme){
    chooseEffort(levels[defaultIdx],defaultIdx)
   }
 
-  const boltSvg=()=>h('svg',{width:13,height:13,viewBox:'0 0 16 16',fill:'currentColor',stroke:'currentColor',strokeWidth:.6,strokeLinejoin:'round','aria-hidden':true},
+  const boltSvg=on=>h('svg',{width:13,height:13,viewBox:'0 0 16 16',fill:on?'currentColor':'none',stroke:'currentColor',strokeWidth:on?.5:1.45,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
    h('path',{d:BOLT_PATH}))
   const resetSvg=()=>h('svg',{width:12,height:12,viewBox:'0 0 16 16',fill:'none',stroke:'currentColor',strokeWidth:1.4,strokeLinecap:'round',strokeLinejoin:'round','aria-hidden':true},
    h('path',{d:RESET_ARC}),h('path',{d:RESET_HEAD}))
@@ -793,7 +793,7 @@ function mountModelSlider(ctx,useLang,useTheme){
          title:teamEnabled?(en?`Disable ${teamLabel}`:`关闭${teamLabel}`):(en?`Enable ${teamLabel}`:`开启${teamLabel}`),
          'aria-label':`${teamLabel} (${teamEnabled?(en?'On':'已开启'):(en?'Off':'已关闭')})`,
          onClick:toggleAgentTeam
-        },boltSvg()):null
+        },boltSvg(teamEnabled)):null
        ),
        h('div',{className:'tide-model-center'},
         last>=1?h('span',{className:'tide-level-stage','data-longest':longestEffort,'aria-live':'polite','aria-atomic':true},

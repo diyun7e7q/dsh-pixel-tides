@@ -300,7 +300,7 @@ ${css}
       <div class="tide-model-panel">
         <div class="tide-model-head">
           <div class="tide-model-side tide-model-side-left">
-            <button class="tide-team-bolt" data-model-menu-pane="agent-team" data-team-on="true" title="${en?'Agent Team · On':'智能体团队协作 · 已开启'}"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round"><path d="M9.4 1.5L3.8 9.2h4.1L6.6 14.5l5.6-7.7H8.1L9.4 1.5Z"/></svg></button>
+            <button class="tide-team-bolt" data-model-menu-pane="agent-team" data-team-on="true" title="${en?'Agent Team · On':'智能体团队协作 · 已开启'}"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="0.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 1.5L3.8 9.2h4.1L6.6 14.5l5.6-7.7H8.1L9.4 1.5Z"/></svg></button>
           </div>
           <div class="tide-model-center">
             <span class="tide-level-stage" data-longest="${en?'XHigh':'极高'}"><span class="tide-level-current">${en?'High':'高'}</span></span>
@@ -325,7 +325,7 @@ ${css}
       <div class="tide-model-panel" data-peak="">
         <div class="tide-model-head">
           <div class="tide-model-side tide-model-side-left">
-            <button class="tide-team-bolt" data-model-menu-pane="agent-team" data-team-on="false" title="${en?'Agent Team · Off':'智能体团队协作 · 已关闭'}"><svg width="13" height="13" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="0.6" stroke-linejoin="round"><path d="M9.4 1.5L3.8 9.2h4.1L6.6 14.5l5.6-7.7H8.1L9.4 1.5Z"/></svg></button>
+            <button class="tide-team-bolt" data-model-menu-pane="agent-team" data-team-on="false" title="${en?'Agent Team · Off':'智能体团队协作 · 已关闭'}"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 1.5L3.8 9.2h4.1L6.6 14.5l5.6-7.7H8.1L9.4 1.5Z"/></svg></button>
           </div>
           <div class="tide-model-center">
             <span class="tide-level-stage" data-longest="${en?'XHigh':'极高'}"><span class="tide-level-current">${en?'XHigh':'极高'}</span></span>
