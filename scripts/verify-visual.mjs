@@ -125,7 +125,7 @@ function buildHeroHtml(theme,lang='zh'){
         <div class="wtg9ga_regionArea">
           <div class="GAkraW_sectionHeader"><span class="GAkraW_sectionLabel">${en?'Sessions':'会话'}</span><div class="GAkraW_headerActionList"><button class="GAkraW_iconButton">${ic('search')}</button><button class="GAkraW_iconButton">${ic('tune')}</button><button class="GAkraW_iconButton">${ic('addfolder')}</button></div></div>
           <div class="wnFoaW_sessionRow wnFoaW_selected" data-row-key="session:1"><span>${en?'New Session':'新会话'}</span></div>
-          <div class="wnFoaW_sessionRow" data-row-key="session:2"><span>DSH-Pixel v2.3</span></div>
+          <div class="wnFoaW_sessionRow" data-row-key="session:2"><span>DSH-Pixel v2.4</span></div>
         </div>
       </div>
       <div class="wtg9ga_footArea">${ic('gear')}<span>${en?'Settings':'设置'}</span></div>

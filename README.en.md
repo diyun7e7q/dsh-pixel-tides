@@ -4,7 +4,7 @@
 
 # Pixel Tides v2.4
 
-**Nocturne Tide (Pure Black OLED) & cool platinum-white Alabaster Dawn themes for DeepSeek Harness — with bi-directional host ZH/EN locale sync, 3-tier 88-constellation starfield with breaching mini sci-fi whales, zero-lag GPU starlight effort slider with 1-click Agent Team bolt, and 8-trick interactive pixel whale.**
+**Nocturne Tide (Pure Black OLED) & cool platinum-white Alabaster Dawn themes for DeepSeek Harness — with bi-directional host ZH/EN locale sync, 88-constellation 3-tier starfield with breaching `0/1` mini sci-fi whales, zero-lag GPU starlight effort slider with 1-click `⚡` Agent Team bolt, and an 8-trick interactive pixel whale.**
 
 [简体中文](README.md) · English
 
@@ -13,42 +13,94 @@
   <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT" />
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness >=0.3.0-rc.3" />
   <img src="https://img.shields.io/badge/IAU%20Constellations-88-18181b?style=for-the-badge" alt="88 Modern Constellations" />
+  <img src="https://img.shields.io/badge/100%25%20Local-0%20Token-525a66?style=for-the-badge" alt="100% Local Zero Token" />
 </p>
+
+[Quick Install](#quick-install) · [Dual Themes & Host Locale Sync](#dual-minimalist-themes--host-locale-sync) · [Effort Slider & Interactions](#zero-lag-starlight-slider--interactions) · [Daily Scoring & 3-Tier Starfield](#western-themed-daily-scoring--3-tier-starfield) · [Development](#development--tests) · [Licenses](#licenses--credits)
 
 </div>
 
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/midnight.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/dawn.png" />
+    <img src="docs/screenshots/dawn.png" width="1100" alt="Pixel Tides v2.4 Hero Preview: Nocturne Tide & Alabaster Dawn" />
+  </picture>
+</p>
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/widgets-midnight.png" />
+    <source media="(prefers-color-scheme: light)" srcset="docs/screenshots/widgets-dawn.png" />
+    <img src="docs/screenshots/widgets-dawn.png" width="960" alt="Pixel Tides v2.4 Zero-Lag Starlight Effort Slider, 1-Click Agent Team Bolt, and Settings" />
+  </picture>
+</p>
+
 > [!TIP]
-> 100% offline and local — zero external network requests, zero extra Token cost. Includes instant **中文 / EN** switching in Settings, 26-week session heatmap with active streak & voyage milestones, pixel Sun/Moon, waterline `01` surf wake, and a 32×24 interactive blue whale with 8 pixel tricks.
+> 100% offline and local — zero external network requests, zero extra Token cost. Includes bi-directional **中文 / EN** host locale sync, 26-week session heatmap with active streak & voyage milestones, pixel Sun/Moon, waterline `01` surf wake, breaching mini sci-fi whales, and a 32×24 interactive blue whale with 8 pixel tricks.
+
+---
+
+## Quick Install
 
 Requires DeepSeek Harness Desktop `>=0.3.0-rc.3` (cross-version resilient loader verified on `0.3.0-rc.5` and `0.4.0-rc.2`) and Node.js `>= 18`.
 
+```bash
+git clone https://github.com/diyun7e7q/dsh-pixel-tides.git
+cd dsh-pixel-tides
+npm run link:desktop
+```
+
+Quit DeepSeek Harness completely (including from the Windows system tray) and reopen it after installation. Once loaded, subsequent JS/CSS updates apply with `Ctrl+R`.
+
+```bash
+npm run reinstall:desktop # Rebuild and cleanly relink Desktop profile
+npm run unlink:desktop    # Cleanly unlink and restore original Desktop config
+```
+
+---
+
 ## Dual Minimalist Themes & Host Locale Sync
 
-Switching **中文 | EN** in Settings syncs bi-directionally with DeepSeek Harness's native `locale` service (translating the full host UI including *Into the Unknown*, *Preview*, sidebar, composer, and menus, with a clean DOM fallback for DSH `0.3.x`).
+Driven by a single-source palette module (`src/palettes.js`) shared between build-time CSS and runtime theme registration (with microtask-deferred `theme/change` safety for DSH `0.4.x`). Switching **中文 | EN** in Settings syncs bi-directionally with DeepSeek Harness's native `locale` service (translating the full host UI including *Into the Unknown*, *Preview*, sidebar, composer, and menus, with a clean Hero DOM fallback for DSH `0.3.x`; resetting plugin defaults preserves the active host locale):
 
-- **Nocturne Tide (`midnight`, default)**: True `#000000` OLED canvas layering DSH's animated monochrome sci-fi whale and intermittent horizon-breaching `0/1` mini whales with a lush 3-tier parallax starfield, 7 cruising constellations, waterline `01` binary surf wake, and a refined obsidian sidebar anchored by a `2px` whale-blue active bar.
-- **Alabaster Dawn (`dawn`)**: Pure `#ffffff` cool platinum-silver & obsidian-ink minimalist canvas with zero yellow cast — matching Nocturne Tide's starfield richness (700 stars, 44 beacons, platinum-silver morning sun with optical corona) while keeping the pixel **Blue Whale** and restrained active indicators as the sole color accents.
+- **Nocturne Tide (`midnight`, default)**: True `#000000` OLED canvas layering DSH's animated monochrome sci-fi whale, intermittent lower-horizon breaching `0/1` mini whales, a 720-star 3-tier parallax starfield, 7 cruising constellations, waterline `01` binary surf wake, and a refined obsidian sidebar anchored by a `2px` whale-blue active bar.
+- **Alabaster Dawn (`dawn`)**: Pure `#ffffff` cool platinum-silver & obsidian-ink minimalist canvas with zero yellow cast — matching Nocturne Tide's celestial richness (700 stars, 44 beacons, cool platinum-silver morning sun with optical corona) while keeping the pixel **Blue Whale** and restrained active indicators as the sole color accents.
+
+---
+
+## Zero-Lag Starlight Slider & Interactions
+
+- **Zero-Lag Starlight Effort Slider (`src/models.js`)**: Clicking the native model trigger opens a compact `216 × 81px` horizontal card (overriding DSH's `240px` minimum width and disabling `MenuSurface`'s hidden `_material` blur layer over the live starfield) exposing only reasoning levels actually supported by the active model. An `18px` whale-blue full-pill starlight capsule and `22px` proud white circular orb track purely via GPU `transform: translate3d` and direct DOM updates — zero 2D canvas loop, zero React re-renders during drag, and zero layout thrashing.
+- **1-Click `⚡` Agent Team Bolt & `↺` Default Reset**: Top-left bare lightning bolt toggles Agent Team directly in one click (**hollow matte gray OFF vs bright glowing solid blue ON**, completely hiding DSH's nested bottom Agent Team row); top-right `↺` restores the default effort; clicking the centered model name opens an inline non-closing model picker with search, up to 4 pinned favorites, and `1`–`4` shortcuts.
+- **8-Trick Interactive Pixel Whale (`src/art.js`)**: Supports 5 pixel accessories, 9 live Agent status badges, composer-edge free swim, 8 anti-repeat click tricks (`spout`, `hop`, `wag`, `flip`, `dive`, `nuzzle`, `dash`, `sing`) with 140ms rapid-click chaining, and a 5-click combo burst.
+- **Crisp Input & Activity Reading**: Uses a `2.5px` vertical bar caret that hands back to the native bar caret during IME composition, top scroll fade masks, `6px` scrollbars, and a compact `3×2` activity overview + 26-week keyboard-navigable heatmap (`All / 30d / 7d` scoping every derived metric consistently).
+
+---
 
 ## Western-Themed Daily Scoring & 3-Tier Starfield
 
-- **A deterministic aesthetic model, not astronomy or fortune-telling**: Five factors (100 pts): natal Sun sign from birth month/day (25), an approximate seasonal solar longitude and midnight meridian (20), lunar phase and moon sign estimated from the mean synodic month (20), Chaldean weekday ruler (18), and Western Elements plus major aspects (17). Lunar estimates omit periodic corrections and can differ from actual phases by hours; the score only chooses the daily theme constellation. Click the inscription card or **5 Factors** on the welcome page to inspect the factor breakdown.
-- **Daily Refresh & 3-Tier Visual Hierarchy**: Every day refreshes to a distinct constellation (zero consecutive-day repeats across all 365 days; zero repeats within a ~10-day Western Decan, with exact birthday protection for your Natal Sun Sign) at Tier 1, Tier 2 (zodiac), or Tier 3 (natal resonance peak). Today's focal constellation leads the open sky while gently floating companions recede softly into the background, and active agent states gently illuminate the Moon/Sun and focal star without long-idle starfield jumps. Use the quiet prev/next tour controls to browse all 88 constellations (live-synced with the inscription plaque) and **Today** to return; double-clicking empty sky no longer switches constellations. The canvas pauses offscreen or when hidden, and the composer uses a crisp `2.5px` vertical pixel caret that hands back to the native bar caret during IME composition.
-- **100 Unique Bilingual Inscriptions & Optional Local Typography**: Only Ark Pixel 12px is bundled. Latin titles and Chinese inscriptions prefer locally installed `Cinzel`, `Noto Serif SC`, or `LXGW WenKai` via CSS variables and fall back to system serif fonts when absent; those three fonts are not distributed with the plugin.
-- **Reading comfort**: The activity range tabs now consistently scope session count, active days, peak hour, top workspace, running count, and heatmap emphasis. The heatmap supports keyboard navigation and persistent selection; reduced-motion and low-power settings remain available, and Settings can restore all defaults with a two-step confirmation.
+- **Deterministic Aesthetic Model (Not Astronomy or Fortune-Telling)**: Five computable factors (100 pts, cached in a 16-entry LRU): natal Sun sign from birth month/day (25), seasonal solar longitude & midnight meridian with true spherical ecliptic latitude weighting (20), approximate lunar phase & moon sign from the mean synodic month (20), Chaldean weekday ruler (18), and Western Elements + major Ptolemaic aspects (17). Lunar estimates omit periodic corrections and can differ from actual ephemerides by hours. Click the inscription plaque or **5 Factors** on Home to inspect the full breakdown.
+- **Daily Refresh & 88-Constellation Tour**: Refreshes daily across a ~10-day Western Decan cycle (zero consecutive-day repeats all year; exact birthday Tier 3 protection for your Natal Sun Sign) across Tier 1 (deep sky), Tier 2 (zodiac), and Tier 3 (natal resonance peak). The 88-constellation catalog lazy-loads on demand; use the quiet prev/next **Star Tour** controls to browse all 88 constellations live-synced with the inscription plaque, and **Today** to return.
+- **100 Bilingual Inscriptions & Optional Local Typography**: Only **Ark Pixel 12px** (SIL OFL 1.1) is bundled. Latin titles and Chinese inscriptions reference locally installed `Cinzel`, `Noto Serif SC`, or `LXGW WenKai` and fall back gracefully to system serif fonts when absent.
+- **Performance Discipline**: Offscreen-cached halo sprites, 30fps quiet active-chat cap, editable-only typing frame yield that halts rAF while typing, automatic pause offscreen or when hidden, plus **Reduce motion** and **Low-power mode** toggles.
 
-- **Zero-Lag Starlight Effort Slider & 1-Click Agent Team**: Clicking the native model trigger opens a sleek `216 × 81px` horizontal card with an `18px` full-pill whale-blue starlight track and `22px` proud white circular thumb driven purely by GPU `transform: translate3d` (zero canvas loop, zero backdrop-filter blur over the starfield, zero React re-renders during drag), a bare top-left `⚡` 1-click toggle for Agent Team (hollow matte gray OFF vs bright glowing solid blue ON, hiding the redundant bottom native row), a top-right `↺` reset-to-default icon, and an inline non-closing model picker with search, pinned favorites, and `1`–`4` shortcuts.
-- **Core Performance & Clean Lifecycle**: Lazy-loaded 88-constellation catalog, bounded 16-entry daily astrology LRU cache, memoized radial halo sprites, 30fps quiet chat cap, editable-only typing frame yield, microtask-deferred `theme/change` safety for DSH `0.4.x`, and clean idempotent desktop linking.
+---
 
 ## Development & Tests
 
 ```bash
+npm run build             # Build self-contained client.js
 npm run verify:all        # Build client.js & run full 27-test suite
-npm run verify:visual     # Render 5 dual-theme visual snapshots via Headless Chrome
-npm run link:desktop      # Link into DeepSeek Harness Desktop
+npm run verify:visual     # Render 5 dual-theme 2× visual snapshots via Headless Chrome
+npm run check:desktop     # Check Desktop profile symlink status
 npm run reinstall:desktop # Cleanly relink Desktop profile
 ```
+
+---
 
 ## Licenses & Credits
 
 - Code: **[MIT License](LICENSE)** © 2026 [diyun7e7q](https://github.com/diyun7e7q)
-- Fonts & Data: Ark Pixel Font (SIL OFL 1.1), `ofrohn/d3-celestial` (BSD 3-Clause), Cinzel / Noto Serif SC / LXGW WenKai (SIL OFL 1.1), layout/whale/ripple inspiration from `zkforge/dsh-claude-desktop-theme` (MIT), and effort slider physics & pixel-flow field adapted from `zanwei/claude-model-selector` (MIT). See [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
+- Fonts & Data: Ark Pixel Font (SIL OFL 1.1), `ofrohn/d3-celestial` (BSD 3-Clause), optional local CSS font stacks Cinzel / Noto Serif SC / LXGW WenKai (SIL OFL 1.1).
+- Inspiration & Physics: layout, pixel whale interactions & character ripples inspired by [zkforge/dsh-claude-desktop-theme](https://github.com/zkforge/dsh-claude-desktop-theme) (MIT); magnetic detent slider feel adapted from [zanwei/claude-model-selector](https://github.com/zanwei/claude-model-selector) (MIT). See [THIRD_PARTY_LICENSES.txt](THIRD_PARTY_LICENSES.txt).
