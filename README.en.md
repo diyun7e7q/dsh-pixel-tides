@@ -2,14 +2,14 @@
 
 <img src="whale.svg" width="68" alt="Pixel Tides Pixel Whale" />
 
-# Pixel Tides v2.4
+# Pixel Tides v2.4.1
 
-**Nocturne Tide (Pure Black OLED) & cool platinum-white Alabaster Dawn themes for DeepSeek Harness — with bi-directional host ZH/EN locale sync, 88-constellation 3-tier starfield with breaching `0/1` mini sci-fi whales, zero-lag GPU starlight effort slider with 1-click `⚡` Agent Team bolt, and an 8-trick interactive pixel whale.**
+**Nocturne Tide (Pure Black OLED) & cool platinum-white Alabaster Dawn themes for DeepSeek Harness — with bi-directional host ZH/EN locale sync, 1:1 Home & active-chat cosmos reusing DSH's official sci-fi giant whale + breaching `0/1` mini whales, zero-lag GPU starlight effort slider with 1-click `⚡` Agent Team bolt, and an 8-trick interactive pixel whale.**
 
 [简体中文](README.md) · English
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.4.0-14171c?style=for-the-badge" alt="Version 2.4.0" />
+  <img src="https://img.shields.io/badge/Version-2.4.1-14171c?style=for-the-badge" alt="Version 2.4.1" />
   <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT" />
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness >=0.3.0-rc.3" />
   <img src="https://img.shields.io/badge/IAU%20Constellations-88-18181b?style=for-the-badge" alt="88 Modern Constellations" />
@@ -83,7 +83,8 @@ Driven by a single-source palette module (`src/palettes.js`) shared between buil
 - **Deterministic Aesthetic Model (Not Astronomy or Fortune-Telling)**: Five computable factors (100 pts, cached in a 16-entry LRU): natal Sun sign from birth month/day (25), seasonal solar longitude & midnight meridian with true spherical ecliptic latitude weighting (20), approximate lunar phase & moon sign from the mean synodic month (20), Chaldean weekday ruler (18), and Western Elements + major Ptolemaic aspects (17). Lunar estimates omit periodic corrections and can differ from actual ephemerides by hours. Click the inscription plaque or **5 Factors** on Home to inspect the full breakdown.
 - **Daily Refresh & 88-Constellation Tour**: Refreshes daily across a ~10-day Western Decan cycle (zero consecutive-day repeats all year; exact birthday Tier 3 protection for your Natal Sun Sign) across Tier 1 (deep sky), Tier 2 (zodiac), and Tier 3 (natal resonance peak). The 88-constellation catalog lazy-loads on demand; use the quiet prev/next **Star Tour** controls to browse all 88 constellations live-synced with the inscription plaque, and **Today** to return.
 - **100 Bilingual Inscriptions & Optional Local Typography**: Only **Ark Pixel 12px** (SIL OFL 1.1) is bundled. Latin titles and Chinese inscriptions reference locally installed `Cinzel`, `Noto Serif SC`, or `LXGW WenKai` and fall back gracefully to system serif fonts when absent.
-- **Performance Discipline**: Offscreen-cached halo sprites, 30fps quiet active-chat cap, editable-only typing frame yield that halts rAF while typing, automatic pause offscreen or when hidden, plus **Reduce motion** and **Low-power mode** toggles.
+- **1:1 Home & Active-Chat Cosmos + Official Giant Whale**: Priority-shadows DSH's official `pixel-whale` layer on `conversation.hero.frame` so the exact same 137-frame monochrome halftone/code giant whale stays seamlessly mounted across Home and active working chats (with silent auto-breach & AI working-state wakeup), paired with the full celestial vault (`720/700` stars, 4 clusters, `42/44` crosshair beacons, 5 Milky Way washes, 42 waterline `01` surf droplets, Dawn solar corona, and flanking open-margin breaching mini sci-fi whales) softly feathered behind the center reading column.
+- **Performance Discipline**: Offscreen-cached halo sprites, 30fps active-chat cap, editable-only typing frame yield that halts rAF while typing, automatic pause offscreen or when hidden, plus **Reduce motion** and **Low-power mode** toggles.
 
 ---
 
@@ -91,7 +92,7 @@ Driven by a single-source palette module (`src/palettes.js`) shared between buil
 
 ```bash
 npm run build             # Build self-contained client.js
-npm run verify:all        # Build client.js & run full 27-test suite
+npm run verify:all        # Build client.js & run full 28-test suite
 npm run verify:visual     # Render 5 dual-theme 2× visual snapshots via Headless Chrome
 npm run check:desktop     # Check Desktop profile symlink status
 npm run reinstall:desktop # Cleanly relink Desktop profile

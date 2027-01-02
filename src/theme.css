@@ -35,15 +35,31 @@ body[data-tides-font] :is(button,input,textarea,select,[contenteditable=true]){f
 
 /* Show DSH's native animated monochrome sci-fi ASCII giant whale with a soft sci-fi glow trail */
 body[data-tides]:not([data-tides-native-whale]) [data-home-whale]{display:none}
+body[data-tides]:not([data-tides-chat-sky]) :is([data-phase=active],[data-content-phase=active]) [data-home-whale]{display:none}
 body[data-tides][data-tides-native-whale] [data-home-whale]{
  opacity:.90;
  pointer-events:none;
  filter:drop-shadow(0 0 12px rgba(196,220,255,.26));
+ transition:opacity 420ms ease;
 }
 body[data-tides=dawn][data-tides-native-whale] [data-home-whale]{
  filter:drop-shadow(0 0 8px rgba(96,108,128,.20));
 }
 body[data-tides][data-tides-hero-bg=native-whale] [data-home-whale]{opacity:1}
+body[data-tides][data-tides-native-whale][data-tides-chat-sky] :is([data-phase=active],[data-content-phase=active]) [data-home-whale]{
+ opacity:.68;
+ mask-image:linear-gradient(90deg,black 0%,rgba(0,0,0,.95) 15%,rgba(0,0,0,.72) 34%,rgba(0,0,0,.70) 50%,rgba(0,0,0,.72) 66%,rgba(0,0,0,.95) 85%,black 100%);
+ -webkit-mask-image:linear-gradient(90deg,black 0%,rgba(0,0,0,.95) 15%,rgba(0,0,0,.72) 34%,rgba(0,0,0,.70) 50%,rgba(0,0,0,.72) 66%,rgba(0,0,0,.95) 85%,black 100%);
+}
+body[data-tides][data-tides-native-whale][data-tides-chat-sky][data-tides-working] :is([data-phase=active],[data-content-phase=active]) [data-home-whale]{
+ opacity:.84;
+}
+body[data-tides=dawn][data-tides-native-whale][data-tides-chat-sky] :is([data-phase=active],[data-content-phase=active]) [data-home-whale]{
+ opacity:.62;
+}
+body[data-tides=dawn][data-tides-native-whale][data-tides-chat-sky][data-tides-working] :is([data-phase=active],[data-content-phase=active]) [data-home-whale]{
+ opacity:.78;
+}
 
 /* Celestial Observatory Rail: refined left sidebar, brand lockup, nav rhythm & active whale-blue signal */
 body[data-tides] [class*="_sidebarCol"],
@@ -327,7 +343,8 @@ body[data-tides] [data-conversation-scroll]{position:relative;z-index:1}
  user-select:none;
 }
 .tide-space-quiet{
- mask-image:linear-gradient(90deg,black 0%,rgba(0,0,0,.52) 18%,rgba(0,0,0,.46) 50%,rgba(0,0,0,.52) 82%,black 100%);
+ mask-image:linear-gradient(90deg,black 0%,rgba(0,0,0,.96) 15%,rgba(0,0,0,.74) 34%,rgba(0,0,0,.72) 50%,rgba(0,0,0,.74) 66%,rgba(0,0,0,.96) 85%,black 100%);
+ -webkit-mask-image:linear-gradient(90deg,black 0%,rgba(0,0,0,.96) 15%,rgba(0,0,0,.74) 34%,rgba(0,0,0,.72) 50%,rgba(0,0,0,.74) 66%,rgba(0,0,0,.96) 85%,black 100%);
 }
 
 /* Active chat subtle polish: edge fade, minimalist scrollbars & restrained tool-call blocks */

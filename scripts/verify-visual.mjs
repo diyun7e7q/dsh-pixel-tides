@@ -217,7 +217,7 @@ function buildChatHtml(theme,lang='zh'){
 .msg-ai details{padding:8px 12px;margin:8px 0;}
 .msg-ai blockquote{margin:8px 0;}
 </style></head>
-<body data-tides="${theme}" data-tides-lang="${lang}" data-tides-font="" data-tides-hero-bg="starwhale" ${dark?'data-ds-dark-theme=""':''}>
+<body data-tides="${theme}" data-tides-lang="${lang}" data-tides-font="" data-tides-hero-bg="starwhale" data-tides-native-whale="" data-tides-chat-sky="" data-tides-working="" ${dark?'data-ds-dark-theme=""':''}>
 <div class="mP3x-q_frame" data-content-phase="active">
   <div class="mP3x-q_sidebarCol">
     <aside class="wtg9ga_root wtg9ga_windowsTitlebar">
@@ -276,10 +276,10 @@ ${spaceSrc}
 const c=document.getElementById('sky');const host=c.parentElement;const r=host.getBoundingClientRect();
 c.width=r.width*2;c.height=r.height*2;const ctx=c.getContext('2d');ctx.setTransform(2,0,0,2,0,0);
 const scene=createSkyScene(r.width,r.height,${JSON.stringify(theme)},{
- hero:false,lang:${JSON.stringify(lang)},binaryMist:false,starLabels:false,ocean:true,
+ hero:false,richChat:true,lang:${JSON.stringify(lang)},binaryMist:true,starLabels:true,ocean:true,
  constellations:true,bodies:true,density:55,chatLevel:72,dailyConstellation:${JSON.stringify(reading.constellation)},dailyTier:${reading.tier}
 });
-scene.draw(ctx,3.2,0.016,[],[],0,false,'thinking');
+scene.draw(ctx,4.4,0.016,[],[],0,false,'thinking');
 </script></body></html>`
 }
 

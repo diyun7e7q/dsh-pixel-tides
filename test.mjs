@@ -1188,3 +1188,121 @@ test('English mode syncs host locale bi-directionally, translates hero headline 
  assert.equal(rtB.textNode.nodeValue,'探索未至之境','dispose restores patched headline DOM text cleanly')
  assert.equal(rtB.badgeNode.textContent,'预览版','dispose restores patched badge DOM text cleanly')
 })
+
+test('active working chat preserves 1:1 Home cosmos parity and reuses DSH official PixelWhale via priority shadowing',()=>{
+ const reading=astro.generateDailyReading(new Date(2027,0,2,12,0,0),null)
+ for(const theme of ['midnight','dawn']){
+  const heroScene=space.createSkyScene(1280,820,theme,{
+   hero:true,binaryMist:true,starLabels:true,ocean:true,constellations:true,bodies:true,
+   density:55,dailyConstellation:reading.constellation,dailyTier:reading.tier,roster:reading.roster
+  })
+  const chatScene=space.createSkyScene(1280,820,theme,{
+   hero:false,richChat:true,binaryMist:true,starLabels:true,ocean:true,constellations:true,bodies:true,
+   density:55,chatLevel:72,dailyConstellation:reading.constellation,dailyTier:reading.tier,roster:reading.roster
+  })
+  const sample=scene=>{
+   let rects=0,strokes=0,arcs=0,binaryDigits=0,captions=[]
+   const ctx={
+    fillStyle:'',strokeStyle:'',lineWidth:1,font:'',textAlign:'',textBaseline:'',globalAlpha:1,
+    fillRect(){rects++},
+    fillText(t){if(t==='0'||t==='1')binaryDigits++;else if(typeof t==='string'&&t.length>2)captions.push(t)},
+    beginPath(){},moveTo(){},lineTo(){},rect(){},clip(){},save(){},restore(){},translate(){},rotate(){},scale(){},
+    arc(){arcs++},fill(){},stroke(){strokes++},
+    createLinearGradient(){return {addColorStop(){}}},
+    createRadialGradient(){return {addColorStop(){}}}
+   }
+   scene.draw(ctx,2.4,0.016,[],[],0,false,'thinking')
+   return {rects,strokes,arcs,binaryDigits,captions}
+  }
+  const hRes=sample(heroScene),cRes=sample(chatScene)
+  assert.equal(chatScene.horizonY,heroScene.horizonY,`horizon matches Home 1:1 in ${theme}`)
+  assert.ok(cRes.rects>=hRes.rects*0.90,`active chat starfield & ocean density matches Home in ${theme} (${cRes.rects} vs ${hRes.rects})`)
+  assert.ok(cRes.strokes>=hRes.strokes*0.90,`active chat constellations & diffraction spikes match Home in ${theme} (${cRes.strokes} vs ${hRes.strokes})`)
+  assert.ok(cRes.binaryDigits>=38,`active chat preserves full waterline 01 surf-wake in ${theme} (got ${cRes.binaryDigits})`)
+  assert.ok(cRes.captions.some(c=>c.includes(reading.constellation.en.toUpperCase())),'focal constellation caption & telemetry remain visible in active chat')
+
+  // Active-chat mini whale pod stays strictly in open left/right ocean margins (never behind centered chat column)
+  const quietPod=space.createMiniWhalePod(1280,705,theme,space.SKY_THEMES[theme],520260,true)
+  assert.equal(quietPod.lanes.length,2,'wide active chat mounts flanking left & right mini-whale ocean lanes')
+  assert.equal(quietPod.sampleState(5.0,true).length,0,'static/reduced-motion active chat keeps mini whales completely still')
+  for(let s=0;s<35;s+=0.5){
+   for(const w of quietPod.sampleState(s,false)){
+    assert.ok(w.x<1280*0.26||w.x>1280*0.74,`active-chat mini whale stays in open flank margin (x=${Math.round(w.x)})`)
+   }
+  }
+ }
+
+ // Verify NativeWhaleProxy shadows DSH's official id:'pixel-whale' at priority:-10 and passes hero:true in active chat
+ const built=file('./client.js')
+ const regs=[]
+ const origCalls=[]
+ const OrigPixelWhale=props=>{origCalls.push(props);return {type:'orig-whale',props}}
+ const slotEntries=[{options:{name:'conversation.hero.frame',id:'pixel-whale',priority:0},component:OrigPixelWhale}]
+ const h=(type,props,...children)=>({type,props:props||{},children})
+ const React={
+  Fragment:Symbol('Fragment'),
+  createElement:h,
+  useState(init){return [typeof init==='function'?init():init,()=>{}]},
+  useRef(init){return {current:init}},
+  useMemo(fn){return fn()},
+  useCallback(fn){return fn},
+  useEffect(){},
+  useSyncExternalStore(_,getSnap){return getSnap()}
+ }
+ let mod
+ const attrs=new Set()
+ const fakeBody={
+  dataset:{},
+  style:{fontSize:'',setProperty(){},removeProperty(){}},
+  toggleAttribute(k,on){if(on)attrs.add(k);else attrs.delete(k)},
+  removeAttribute(k){attrs.delete(k)}
+ }
+ const fakeDoc={
+  hidden:false,head:{appendChild(){}},body:fakeBody,
+  createElement(){return {textContent:'',className:'',style:{setProperty(){}},setAttribute(){},removeAttribute(){},hasAttribute(){return false},remove(){}}},
+  getElementById(){return null},querySelector(){return null},
+  addEventListener(){},removeEventListener(){}
+ }
+ new Function('window','document','localStorage','matchMedia','requestAnimationFrame','cancelAnimationFrame','ResizeObserver','MutationObserver',built)(
+  {addEventListener(){},removeEventListener(){},__ModuleLoader__:{load(m){mod=m.factory(()=>React)}}},
+  fakeDoc,
+  {getItem(){return null},setItem(){},removeItem(){}},
+  ()=>({matches:false,addEventListener(){},removeEventListener(){}}),
+  ()=>1,()=>{},class{observe(){}disconnect(){}},class{observe(){}disconnect(){}}
+ )
+ const disposes=[]
+ mod.apply({
+  effect(fn){disposes.push(fn())},
+  inject(deps,fn){
+   if(deps.includes('slots'))fn({
+    slots:{
+     inject(_,cb){cb()},
+     entries(name){return name==='conversation.hero.frame'?slotEntries:[]},
+     subscribe(){return ()=>{}},
+     register(opts,comp){
+      regs.push({opts,comp})
+      if(opts.name==='conversation.hero.frame')slotEntries.push({options:opts,component:comp})
+      return ()=>{}
+     }
+    }
+   })
+  }
+ })
+ const proxy=regs.find(r=>r.opts.name==='conversation.hero.frame'&&r.opts.id==='pixel-whale')
+ assert.ok(proxy,'registers NativeWhaleProxy on conversation.hero.frame with id pixel-whale')
+ assert.equal(proxy.opts.priority,-10,'shadows official priority:0 pixel-whale cleanly without collision')
+ const rendered=proxy.comp({hero:false,useTheme:'mock-theme',children:'chat-scroll'})
+ assert.equal(rendered.type,OrigPixelWhale,'delegates directly to DSH official PixelWhale component')
+ assert.equal(rendered.props.hero,true,'keeps official PixelWhale mounted (hero:true) during active working chat')
+ assert.equal(rendered.props.useTheme,'mock-theme','forwards host useTheme hook intact')
+ assert.equal(rendered.children[0]?.props?.['data-tide-whale-trigger'],'','embeds silent auto-breach trigger span inside Zuoq9q_layer')
+ assert.equal(rendered.children[1],'chat-scroll','forwards conversation scroll children cleanly')
+ assert.ok(attrs.has('data-tides-chat-sky'),'syncs data-tides-chat-sky body attribute')
+ disposes.forEach(d=>d?.())
+ assert.ok(!attrs.has('data-tides-chat-sky')&&!attrs.has('data-tides-working'),'dispose removes chat-sky & working body attributes cleanly')
+
+ // Verify SpaceSky ignores synthetic data-tide-whale-trigger clicks so auto-breach never spawns unwanted meteors
+ const clientSrc=file('src/client.js')
+ assert.match(clientSrc,/t\.hasAttribute\?\.\('data-tide-whale-trigger'\)/)
+ assert.match(file('src/theme.css'),/\[data-tides-chat-sky\] :is\(\[data-phase=active\],\[data-content-phase=active\]\) \[data-home-whale\]/)
+})

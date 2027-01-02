@@ -238,7 +238,17 @@ function apply(ctx){
  let prefs=loadPrefs()
  const subs=new Set()
  let liveAgentMood='idle'
- const setLiveMood=m=>{liveAgentMood=m||'idle'}
+ const moodSubs=new Set()
+ const isWorkingMood=m=>m==='thinking'||m==='reading'||m==='searching'||m==='coding'
+ const setLiveMood=m=>{
+  const next=m||'idle'
+  if(liveAgentMood===next)return
+  const wasWorking=isWorkingMood(liveAgentMood)
+  liveAgentMood=next
+  const nowWorking=isWorkingMood(next)
+  try{document.body.toggleAttribute('data-tides-working',nowWorking)}catch{}
+  if(nowWorking!==wasWorking)moodSubs.forEach(fn=>{try{fn(nowWorking)}catch{}})
+ }
  const runWhen=(deps,fn)=>{
   try{
    if(typeof ctx?.inject==='function'){ctx.inject(deps,scope=>{try{fn(scope)}catch{}});return}
@@ -289,6 +299,7 @@ function apply(ctx){
   document.body.toggleAttribute('data-tides-font',prefs.font)
   document.body.toggleAttribute('data-tides-still',still)
   document.body.toggleAttribute('data-tides-native-whale',showNativeWhale)
+  document.body.toggleAttribute('data-tides-chat-sky',Boolean(prefs.skyChat))
   document.body.style.fontSize=prefs.fs+'px'
   document.body.style.setProperty('--tide-pet',prefs.size+'px')
   document.body.style.setProperty('--tide-rate',String(prefs.speed))
@@ -510,6 +521,8 @@ function apply(ctx){
   document.body.removeAttribute('data-tides-font')
   document.body.removeAttribute('data-tides-still')
   document.body.removeAttribute('data-tides-native-whale')
+  document.body.removeAttribute('data-tides-chat-sky')
+  document.body.removeAttribute('data-tides-working')
  })
 
  const usePrefs=()=>React.useSyncExternalStore(fn=>(subs.add(fn),()=>subs.delete(fn)),()=>prefs)
@@ -764,11 +777,9 @@ function apply(ctx){
    sectorRef.current=0
   }
   const heroMode=hero?p.heroBg:'sky'
-  const show=heroMode==='native-whale'
-   ?false
-   :heroMode==='ripples'
-    ?(p.sky&&(p.theme!=='dawn'||p.skyLight))
-    :(p.sky&&(p.theme!=='dawn'||p.skyLight)&&(hero||p.skyChat))
+  const show=hero
+   ?(heroMode==='native-whale'?false:(p.sky&&(p.theme!=='dawn'||p.skyLight)))
+   :(p.skyChat&&(p.theme!=='dawn'||p.skyLight)&&p.sky)
   const still=p.reduce||p.eco||media.matches
   const dailyCon=reading?.constellation||null
   const dailyTier=reading?.tier||1
@@ -785,7 +796,7 @@ function apply(ctx){
    if(!ctx2d)return
    const baseFreq=p.frequency
    const isRipples=heroMode==='ripples'
-   const withBinaryMist=heroMode==='starwhale'
+   const withBinaryMist=hero?heroMode==='starwhale':p.heroBg==='starwhale'
    const FRAME_MS=hero?1000/60:1000/30
    let width=0,height=0,ratio=1,scene=null,rippleScene=null,raf=0,last=0,nextPaintAt=0,elapsed=0,busy=false,busyTimer=0,onscreen=true,nextAuto=Math.min(2.6,baseFreq*0.3)
    const shots=[],bursts=[]
@@ -805,6 +816,7 @@ function apply(ctx){
     rippleScene=null
     scene=createSkyScene(width,height,p.theme,{
      hero,
+     richChat:!hero&&p.sky,
      lang:p.lang,
      binaryMist:withBinaryMist,
      starLabels:p.starLabels,
@@ -879,6 +891,7 @@ function apply(ctx){
     if(still||document.hidden||e.defaultPrevented||e.button!==0)return
     const t=e.target
     if(!t||!host.contains(t)||typeof t.closest!=='function')return
+    if(t.hasAttribute?.('data-tide-whale-trigger'))return
     if(t.closest('a,button,input,textarea,select,label,[contenteditable]:not([contenteditable="false"]),[role="button"],[role="tab"],[role="menu"],[role="dialog"],[data-composer-card],.tide-hero-stack,.tide-pet'))return
     const rect=canvas.getBoundingClientRect()
     if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)return
@@ -967,7 +980,7 @@ function apply(ctx){
     window.removeEventListener('blur',onBlur)
     document.removeEventListener('visibilitychange',onVis)
    }
-  },[show,hero,heroMode,p.theme,p.lang,p.starLabels,p.ocean,p.constellations,p.bodies,p.density,p.chatSkyLevel,p.frequency,p.speed,still,readingKey])
+  },[show,hero,heroMode,p.heroBg,p.sky,p.skyChat,p.theme,p.lang,p.starLabels,p.ocean,p.constellations,p.bodies,p.density,p.chatSkyLevel,p.frequency,p.speed,still,readingKey])
   if(!show)return null
   return h('canvas',{ref:canvasRef,className:'tide-space-canvas'+(hero?'':' tide-space-quiet'),'aria-hidden':true})
  }
@@ -1427,5 +1440,69 @@ function apply(ctx){
   mount('conversation.hero.brand.mark',HeroBrand)
   mount('conversation.input.overlay',WhaleSlot)
   mount('conversation.hero.frame',Frame)
+  // Keep DSH's own official PixelWhale (id:'pixel-whale') seamlessly mounted in active working chats too
+  // via priority shadowing, passing hero:true whenever starwhale/native-whale + skyChat is active,
+  // and gently pulsing it on enter, periodically, and when AI starts working (without spawning fake meteors).
+  if(typeof scope.slots.entries==='function'){
+   let NativeWhaleProxy
+   const findOrig=()=>scope.slots.entries('conversation.hero.frame')
+    .find(e=>e?.options?.id==='pixel-whale'&&e.component&&e.component!==NativeWhaleProxy)?.component||null
+   const subSlot=cb=>typeof scope.slots.subscribe==='function'?scope.slots.subscribe('conversation.hero.frame',cb):()=>{}
+   NativeWhaleProxy=function NativeWhaleProxy(props){
+    const p=usePrefs()
+    const triggerRef=React.useRef(null)
+    const Orig=React.useSyncExternalStore?React.useSyncExternalStore(subSlot,findOrig,findOrig):findOrig()
+    const wantNative=p.heroBg==='starwhale'||p.heroBg==='native-whale'
+    const wantInChat=!props.hero&&wantNative&&p.skyChat&&(p.theme!=='dawn'||p.skyLight)
+    const activeHero=Boolean(props.hero||wantInChat)
+    const still=p.reduce||p.eco||media.matches
+
+    React.useEffect(()=>{
+     if(!Orig||!activeHero||!wantNative||still)return
+     const pulse=()=>{
+      const el=triggerRef.current
+      if(!el||!el.isConnected||document.hidden)return
+      if(document.querySelector('[role="menu"],[role="dialog"],[role="listbox"],[data-model-menu],[data-shortcut-modal]'))return
+      const sel=window.getSelection?.()
+      if(sel&&!sel.isCollapsed)return
+      try{el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true,button:0}))}catch{}
+     }
+     const initTimer=setTimeout(pulse,props.hero?900:1050)
+     const beatMs=()=>isWorkingMood(liveAgentMood)?12000:18500
+     let loopTimer=0
+     const arm=()=>{clearTimeout(loopTimer);loopTimer=setTimeout(()=>{pulse();arm()},beatMs())}
+     arm()
+     let workTimer=0
+     const onMood=working=>{
+      if(!working)return
+      clearTimeout(workTimer)
+      workTimer=setTimeout(()=>{pulse();arm()},750)
+     }
+     moodSubs.add(onMood)
+     return ()=>{
+      clearTimeout(initTimer)
+      clearTimeout(loopTimer)
+      clearTimeout(workTimer)
+      moodSubs.delete(onMood)
+     }
+    },[Orig,activeHero,props.hero,wantNative,still])
+
+    if(!Orig)return props.children
+    return h(Orig,{...props,hero:activeHero},
+     h('span',{
+      ref:triggerRef,
+      'data-tide-whale-trigger':'',
+      'aria-hidden':true,
+      style:{position:'absolute',width:0,height:0,overflow:'hidden',pointerEvents:'none'}
+     }),
+     props.children
+    )
+   }
+   try{
+    scope.slots.inject('conversation.hero.frame',()=>
+     scope.slots.register({name:'conversation.hero.frame',id:'pixel-whale',priority:-10},NativeWhaleProxy)
+    )
+   }catch{}
+  }
  })
 }

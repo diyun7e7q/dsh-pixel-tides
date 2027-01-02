@@ -2,14 +2,14 @@
 
 <img src="whale.svg" width="68" alt="Pixel Tides 像素小鲸鱼" />
 
-# Pixel Tides v2.4
+# Pixel Tides v2.4.1
 
-**为 DeepSeek Harness 打造「玄夜星潮 / 素昼晴汐」双极简主题、宿主级中英双向同步、科幻黑白巨鲸 × 跃浪 `0/1` 小鲸鱼 × 88 星座三级星海、零卡顿 GPU 星光胶囊拖条（一键 `⚡` 智能体团队协作）与 8 动作互动像素小鲸鱼**
+**为 DeepSeek Harness 打造「玄夜星潮 / 素昼晴汐」双极简主题、宿主级中英双向同步、首页与对话页 1:1 统一科幻黑白巨鲸 × 跃浪 `0/1` 小鲸鱼 × 88 星座三级星海、零卡顿 GPU 星光胶囊拖条（一键 `⚡` 智能体团队协作）与 8 动作互动像素小鲸鱼**
 
 简体中文 · [English](README.en.md)
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Version-2.4.0-14171c?style=for-the-badge" alt="Version 2.4.0" />
+  <img src="https://img.shields.io/badge/Version-2.4.1-14171c?style=for-the-badge" alt="Version 2.4.1" />
   <img src="https://img.shields.io/badge/License-MIT-2ea44f?style=for-the-badge" alt="License: MIT" />
   <img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0--rc.3-4D6BFE?style=for-the-badge" alt="DeepSeek Harness >=0.3.0-rc.3" />
   <img src="https://img.shields.io/badge/IAU%20Constellations-88-18181b?style=for-the-badge" alt="88 Modern Constellations" />
@@ -104,7 +104,7 @@ npm run unlink:desktop
   - **Tier 1 普通星座（76 座）**：精致微星等、雾银灰/霜白渐隐连线与稀疏星尘。
   - **Tier 2 黄道 12 星座**：清晰星等、中长十字星芒、冷墨石板灰/浅银光晕与天文三角测绘细线。
   - **Tier 3 本命星座**：本命共振峰值日以最高层级登临主焦位，配锐利十字星芒、旋转准星角标、双层光晕与专属本命铭文。
-- **动态背景与性能节流**：默认主页模式叠加宿主黑白科幻大鲸鱼、海平面 1–2 条交替方向跃浪的 `0/1` 迷你科幻鲸鱼与水岸字节浪花；设置内可选「星海 + 科幻黑白巨鲸 / 仅科幻黑白巨鲸 / 纯星海 / 字符星波纹」4 种模式。对话页星空自动限帧 30fps，输入框打字时自动让帧暂停 rAF，离屏或隐藏窗口自动停绘，并完整支持「减少动画」与「低性能模式」。
+- **首页与工作对话页 1:1 统一星海与动态背景**：默认叠加宿主原版 137 帧科幻黑白大鲸鱼（通过官槽 `conversation.hero.frame` 优先级代理在进入工作对话页后无缝延续同一只官方巨鲸，支持静默定时自跃与 AI 思考/工作态唤醒）、海平面交替跃浪的 `0/1` 迷你科幻鲸鱼（对话页自动避开中间消息区，在左右两侧海域跃出）、银河微光、星团、一等星十字芒与 42 滴水线 `01` 字节浪花；设置内可选「星海 + 科幻黑白巨鲸 / 仅科幻黑白巨鲸 / 纯星海 / 字符星波纹」4 种模式。对话页星空仅在阅读中栏柔化防挡字，同时自动限帧 30fps、输入框打字让帧暂停 rAF、离屏/隐藏自动停绘，完整支持「减少动画」与「低性能模式」。
 
 ---
 
@@ -125,7 +125,7 @@ npm run unlink:desktop
 # 构建单文件浏览器插件产物 client.js
 npm run build
 
-# 构建并运行完整单元测试（27 项覆盖选星、缓存、懒加载、双主题、中英双向同步、拖条、DSH 0.3/0.4 兼容与装卸回环）
+# 构建并运行完整单元测试（28 项覆盖选星、缓存、懒加载、双主题、中英双向同步、拖条、对话页 1:1 星空与原生巨鲸代理、DSH 0.3/0.4 兼容与装卸回环）
 npm run verify:all
 
 # 生成 5 视角双主题 2× 视觉回归截图

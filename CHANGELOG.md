@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.4.1 (2027-01-02)
+
+### Fixed
+- **Active-chat official giant whale continuity (`src/client.js`, `src/theme.css`)**: Priority-shadowed DSH's official `pixel-whale` layer on `conversation.hero.frame` (`priority: -10`, delegating directly to the host's native `PixelWhale` component via `slots.entries`) so the exact 137-frame monochrome halftone/code giant whale stays seamlessly mounted across Home and active working chats instead of being unmounted when `hero` turns `false`. Added a quiet auto-breach & AI working-state wakeup trigger (`data-tide-whale-trigger`, ignored by `SpaceSky.onClick` so zero fake meteors spawn, and auto-paused when menus/dialogs/selections/reduced-motion are active), with gentle reading-lane masking in active chats.
+- **1:1 Home ↔ Active Chat cosmos parity (`src/space.js`, `src/client.js`, `src/theme.css`)**: Eliminated the stark visual drop-off when entering an active conversation by preserving the full Home celestial vault (`720/700` parallax stars, 4 open star clusters, `42/44` first-magnitude diffraction beacons, 5 diagonal Milky Way depth washes, focal constellation captions & top-right coordinates, full-size Moon/Sun with Alabaster Dawn solar corona, 9 pixel ocean shimmer rows, 42 waterline `01` surf-wake droplets, and flanking open-margin breaching mini sci-fi whales) with a softer center reading-lane mask (`0.72`) while retaining 30fps throttling and typing frame yield.
+
 ## 2.4.0 (2027-01-01)
 
 ### Added

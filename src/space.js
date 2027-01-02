@@ -470,10 +470,11 @@ function createSkyScene(width,height,theme,opts={}){
  const themeKey=theme==='dawn'?'dawn':'midnight'
  const pal=SKY_THEMES[themeKey]
  const hero=Boolean(opts.hero)
+ const richChat=!hero&&Boolean(opts.richChat)
  const showOcean=Boolean(opts.ocean)
  const showLabels=opts.starLabels!==false
  const lang=opts.lang==='en'?'en':'zh'
- const horizonY=showOcean?Math.max(180,Math.round(height*(hero?pal.horizonRatio:.86))):height
+ const horizonY=showOcean?Math.max(180,Math.round(height*((hero||richChat)?pal.horizonRatio:.86))):height
  const skyHeight=horizonY
  const density=Math.max(.2,Math.min(1.8,(opts.density||55)/55))
  const chatScale=hero?1:Math.max(.2,Math.min(1,(opts.chatLevel||72)/100))
@@ -481,7 +482,7 @@ function createSkyScene(width,height,theme,opts={}){
  const areaScale=(width*skyHeight)/(1180*740)
 
  // 1. Lush 4-layer deep-space starfield: diagonal Milky Way river, stratified vault, open star clusters & 1st-mag beacons
- const baseCount=themeKey==='dawn'?(hero?700:280):(hero?720:300)
+ const baseCount=themeKey==='dawn'?((hero||richChat)?700:280):((hero||richChat)?720:300)
  const count=Math.round(baseCount*density*Math.max(.68,Math.min(1.6,areaScale)))
  const stars=[]
  for(let i=0;i<count;i++){
@@ -514,7 +515,7 @@ function createSkyScene(width,height,theme,opts={}){
  }
 
  // 1b. Open micro-star clusters (Pleiades-like sparkling jewel knots cruising smoothly in mid-depth)
- if(hero){
+ if(hero||richChat){
   const clusters=[[.18,.70,11],[.54,.19,10],[.88,.54,10],[.65,.77,9]]
   for(let ci=0;ci<clusters.length;ci++){
    const [cxF,cyF,n]=clusters[ci]
@@ -539,9 +540,9 @@ function createSkyScene(width,height,theme,opts={}){
   }
  }
 
- // 1c. Hero first-magnitude beacon stars with razor-sharp 4-point diffraction crosshairs cruising in mid-parallax
+ // 1c. First-magnitude beacon stars with razor-sharp 4-point diffraction crosshairs cruising in mid-parallax
  const beacons=[]
- const beaconCount=hero?Math.round((themeKey==='dawn'?44:42)*Math.max(.68,Math.min(1.4,density))):0
+ const beaconCount=(hero||richChat)?Math.round((themeKey==='dawn'?44:42)*Math.max(.68,Math.min(1.4,density))):0
  for(let b=0;b<beaconCount;b++){
   const bx=skyHash(b*29+3,seed+71)*width
   const by=14+skyHash(b*29+7,seed+71)*(skyHeight-30)
@@ -560,7 +561,7 @@ function createSkyScene(width,height,theme,opts={}){
  }
 
  // 1d. Diagonal Milky Way nebula depth washes (ultra-subtle optical sheen, preserving pure OLED black corners)
- const milkyBands=hero?[
+ const milkyBands=(hero||richChat)?[
   {x:.14,y:.80,rx:.24,ry:.16,c:0},
   {x:.36,y:.64,rx:.26,ry:.17,c:2},
   {x:.56,y:.48,rx:.28,ry:.18,c:0},
@@ -570,8 +571,8 @@ function createSkyScene(width,height,theme,opts={}){
 
  // 1e. Lively waterline 01 binary breach wake + ephemeral pointer/click trail (strictly clear of constellations)
  const binaryMist=opts.binaryMist?createBinaryMist(width,height,horizonY,themeKey,pal,seed):null
- // 1f. Restrained directional breaching mini sci-fi whales strictly confined to open lower-horizon water lanes
- const miniWhales=hero&&showOcean?createMiniWhalePod(width,horizonY,themeKey,pal,seed):null
+ // 1f. Restrained directional breaching mini sci-fi whales (open lower-horizon lanes on Hero; flanking ocean margins in active chat)
+ const miniWhales=(hero||richChat)&&showOcean?createMiniWhalePod(width,horizonY,themeKey,pal,seed,!hero):null
 
  const catalog=typeof CONSTELLATIONS_88!=='undefined'&&CONSTELLATIONS_88.length?CONSTELLATIONS_88:[]
  const dailyCon=opts.dailyConstellation||catalog[0]||null
@@ -985,7 +986,7 @@ function createSkyScene(width,height,theme,opts={}){
     for(const node of ordered){
      const inLeftZone=hero&&width<1120&&node.cx<width*.48&&node.cy<skyHeight*.50
      const vis=inLeftZone?.45:1
-     const showCap=hero&&node.isFeatured
+     const showCap=(hero||richChat)&&node.isFeatured
      if(transition&&!isStatic&&node===permanentNodes[0]){
       const prog=(time-transition.start)/1.1
       if(prog>=0&&prog<1){
@@ -1005,7 +1006,7 @@ function createSkyScene(width,height,theme,opts={}){
 
    // 3. Quiet Upper-Right Astronomical Coordinates
    const activeCon=this.featuredConstellation()
-   if(showLabels&&hero&&activeCon&&typeof ctx.fillText==='function'){
+   if(showLabels&&(hero||richChat)&&activeCon&&typeof ctx.fillText==='function'){
     ctx.fillStyle=pal.telemetry
     ctx.globalAlpha=chatScale*.94
     ctx.font='9px Cinzel, Georgia, serif'
@@ -1016,10 +1017,10 @@ function createSkyScene(width,height,theme,opts={}){
    }
 
    // 4. Preserved Pixel Celestial Body (Pixel Sun on Pure White; Pixel Crescent Moon on Pure Black OLED)
-   const bx=Math.round(width*(hero?.88:pal.bodyX))
-   const by=Math.round(skyHeight*(hero?.16:pal.bodyY))
+   const bx=Math.round(width*((hero||richChat)?.88:pal.bodyX))
+   const by=Math.round(skyHeight*((hero||richChat)?.16:pal.bodyY))
    if(opts.bodies){
-    const bodyAlpha=(themeKey==='dawn'?.90:.94)*(hero?1:Math.min(.84,chatScale*.95))
+    const bodyAlpha=(themeKey==='dawn'?.90:.94)*((hero||richChat)?Math.max(.84,chatScale):Math.min(.84,chatScale*.95))
     if(thinkEase>.01){
      const light=thinkEase*chatScale
      const radius=Math.min(148,width*.18,skyHeight*.24)
@@ -1040,15 +1041,15 @@ function createSkyScene(width,height,theme,opts={}){
     }
     ctx.globalAlpha=bodyAlpha+(1-bodyAlpha)*thinkEase*.32*chatScale
     if(themeKey==='dawn'){
-     const r=Math.min(hero?23:17,Math.max(14,Math.round(Math.min(width,height)*(hero?.025:.019))))
-     // Illuminated cool platinum-silver solar corona halo on Hero so Alabaster Dawn matches Midnight's celestial richness
-     if(hero&&pal.sunCorona){
+     const r=Math.min((hero||richChat)?23:17,Math.max(14,Math.round(Math.min(width,height)*((hero||richChat)?.025:.019))))
+     // Illuminated cool platinum-silver solar corona halo so Alabaster Dawn matches Midnight's celestial richness
+     if((hero||richChat)&&pal.sunCorona){
       const coronaBreath=isStatic?1:(.94+.06*Math.sin(time*.7))
       drawOpticalSheen(ctx,bx,by,r*3.4*coronaBreath,pal.sunCorona,bodyAlpha*.92)
      }
      drawPixelSun(ctx,bx,by,r,px,pal.sunCore,pal.sunRim,time)
     }else{
-     const r=Math.min(hero?26:20,Math.max(15,Math.round(Math.min(width,height)*(hero?.028:.022))))
+     const r=Math.min((hero||richChat)?26:20,Math.max(15,Math.round(Math.min(width,height)*((hero||richChat)?.028:.022))))
      drawPixelMoon(ctx,bx,by,r,px,pal.moonCore,pal.moonRim)
     }
    }
@@ -1099,7 +1100,7 @@ function createSkyScene(width,height,theme,opts={}){
    if(showOcean){
     const seaH=height-horizonY
     const wp=3
-    const oceanAlpha=hero?1:chatScale*.76
+    const oceanAlpha=hero?1:chatScale*(richChat?.96:.76)
     const waveTime=time+workTime*.24
     ctx.fillStyle=pal.horizonLine
     ctx.globalAlpha=oceanAlpha
@@ -1111,7 +1112,7 @@ function createSkyScene(width,height,theme,opts={}){
      }
     }
     if(opts.bodies){
-     const rows=Math.min(hero?9:6,Math.floor((seaH-10)/9))
+     const rows=Math.min((hero||richChat)?9:6,Math.floor((seaH-10)/9))
      for(let r=0;r<rows;r++){
       const ry=horizonY+6+r*9
       const taper=1-r/(rows+1.5)
@@ -1357,13 +1358,20 @@ const MINI_WHALE_SHAPE=[
  '........01..............'
 ]
 
-function createMiniWhalePod(width,horizonY,themeKey,pal,seed){
+function createMiniWhalePod(width,horizonY,themeKey,pal,seed,quiet=false){
  const isDawn=themeKey==='dawn'
- const lanes=[
-  // Primary open-sea lane on the right side (safely clear of left welcome card and upper constellations)
-  {baseX:width*.77,span:Math.min(144,Math.max(88,width*.12)),peakH:Math.min(64,Math.max(40,horizonY*.098)),cycle:9.6,breachDur:2.9,phase:7.7,scale:1,firstDir:-1}
- ]
- if(width>=940){
+ const lanes=quiet
+  ?[
+   // Active-chat flanking ocean margins (safely clear of the centered 770px chat column & composer)
+   {baseX:width*.88,span:Math.min(126,Math.max(76,width*.10)),peakH:Math.min(54,Math.max(34,horizonY*.082)),cycle:11.8,breachDur:2.8,phase:8.6,scale:.90,firstDir:-1}
+  ]
+  :[
+   // Primary open-sea lane on the right side (safely clear of left welcome card and upper constellations)
+   {baseX:width*.77,span:Math.min(144,Math.max(88,width*.12)),peakH:Math.min(64,Math.max(40,horizonY*.098)),cycle:9.6,breachDur:2.9,phase:7.7,scale:1,firstDir:-1}
+  ]
+ if(quiet&&width>=960){
+  lanes.push({baseX:width*.12,span:Math.min(118,Math.max(74,width*.095)),peakH:Math.min(48,Math.max(32,horizonY*.074)),cycle:15.4,breachDur:2.6,phase:3.4,scale:.82,firstDir:1})
+ }else if(!quiet&&width>=940){
   // Secondary lower-center open water lane on wide screens only, staggered completely out of phase
   lanes.push({baseX:width*.44,span:Math.min(122,Math.max(78,width*.10)),peakH:Math.min(52,Math.max(36,horizonY*.080)),cycle:13.2,breachDur:2.6,phase:3.5,scale:.86,firstDir:1})
  }
@@ -1418,7 +1426,7 @@ function createMiniWhalePod(width,horizonY,themeKey,pal,seed){
    for(let li=0;li<lanes.length;li++){
     const ln=lanes[li]
     if(isStatic){
-     if(li===0)active.push({lane:li,x:ln.baseX,y:horizonY-ln.peakH*.88,angle:0.06,dir:ln.firstDir,u:.46,alpha:.82,scale:ln.scale,entryX:ln.baseX-ln.firstDir*ln.span*.5,exitX:ln.baseX+ln.firstDir*ln.span*.5})
+     if(!quiet&&li===0)active.push({lane:li,x:ln.baseX,y:horizonY-ln.peakH*.88,angle:0.06,dir:ln.firstDir,u:.46,alpha:.82,scale:ln.scale,entryX:ln.baseX-ln.firstDir*ln.span*.5,exitX:ln.baseX+ln.firstDir*ln.span*.5})
      continue
     }
     const t=time+ln.phase
@@ -1428,8 +1436,9 @@ function createMiniWhalePod(width,horizonY,themeKey,pal,seed){
     const u=local/ln.breachDur
     // Alternate leap direction across cycles so mini whales breach both leftward and rightward naturally
     const dir=(cycleIdx%2===0)?ln.firstDir:-ln.firstDir
-    const shift=(skyHash(cycleIdx*17+li*31+3,seed+401)-.5)*Math.min(72,width*.06)
-    const cx=Math.max(Math.min(width*.88,Math.max(width*.22,ln.baseX+shift)),width*.18)
+    const shift=(skyHash(cycleIdx*17+li*31+3,seed+401)-.5)*Math.min(quiet?44:72,width*(quiet?.035:.06))
+    const minX=width*(quiet?.07:.18),maxX=width*(quiet?.93:.88)
+    const cx=Math.max(minX,Math.min(maxX,ln.baseX+shift))
     const startX=cx-dir*ln.span*.5
     const endX=cx+dir*ln.span*.5
     const x=startX+(endX-startX)*u
@@ -1448,7 +1457,7 @@ function createMiniWhalePod(width,horizonY,themeKey,pal,seed){
   draw(ctx,time,isStatic,thinkEase,chatScale){
    const active=this.sampleState(time,isStatic)
    if(!active.length)return
-   const visScale=chatScale*(1+thinkEase*.18)
+   const visScale=chatScale*(quiet?(.68+thinkEase*.30):(1+thinkEase*.18))
 
    // Clip cleanly at the waterline so whales truly emerge out of and plunge back under the sea surface
    ctx.save?.()
